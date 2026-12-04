@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小一面試數學與邏輯自動出題機</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FDFBF7;
+      color: #1F2937;
+    }
+
+    /* 自訂數字輸入框隱藏上下箭頭 */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* 答題回饋樣式 */
+    .input-correct {
+      border-color: #10B981 !important;
+      background-color: #ECFDF5 !important;
+      color: #065F46 !important;
+    }
+    .input-wrong {
+      border-color: #EF4444 !important;
+      background-color: #FEF2F2 !important;
+      color: #991B1B !important;
+    }
+
+    /* 題目卡片避免列印切斷 */
+    .question-card {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    /* 列印專用樣式 */
+    .print-only {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm 14mm;
+      }
+
+      body {
+        background-color: #FFFFFF !important;
+        color: #000000 !important;
+        font-size: 11pt;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      .worksheet-container {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+      }
+
+      .question-card {
+        border: 1.5px solid #CBD5E1 !important;
+        box-shadow: none !important;
+        background-color: #FFFFFF !important;
+        margin-bottom: 12px !important;
+        padding: 12px 14px !important;
+        border-radius: 8px !important;
+      }
+
+      /* 將螢幕輸入框轉為乾淨紙本底線或方格 */
+      input.paper-line {
+        border: none !important;
+        border-bottom: 1.5px solid #334155 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: transparent !important;
+      }
+
+      input.paper-box {
+        border: 1.5px solid #475569 !important;
+        background: #FFFFFF !important;
+        box-shadow: none !important;
+        color: transparent !important;
+      }
+
+      input::placeholder {
+        color: transparent !important;
+      }
+
+      /* 隱藏 SVG 圓圈內的輸入框邊框，保持圓圈乾淨 */
+      .svg-circle-input {
+        border: none !important;
+        background: transparent !important;
+        color: transparent !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- 頂部控制列（列印時自動隱藏） -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-amber-200/80 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-amber-900 flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-amber-100 text-amber-700 text-xl">🧩</span>
+            小一面試數學與邏輯自動出題機
+          </h1>
+          <p class="text-xs sm:text-sm text-stone-500 mt-0.5">香港小一面試風格・互動答題批改・一鍵列印 A4 紙本練習卷</p>
+        </div>
+
+        <!-- 難度選擇 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="difficultySelect" class="text-sm font-bold text-stone-700">難度：</label>
+          <select id="difficultySelect" onchange="generateWorksheet()"
+            class="rounded-xl border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm font-semibold text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <option value="basic">基礎（10以內）</option>
+            <option value="standard" selected>標準小一面試（20以內）</option>
+            <option value="advanced">進階挑戰（30以內）</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 題型勾選器 -->
+      <div class="mt-3 pt-3 border-t border-stone-100">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-stone-600">勾選練習題型：</span>
+          <div class="flex gap-2">
+            <button type="button" onclick="toggleAllTypes(true)" class="text-xs font-semibold text-amber-700 hover:underline">全選</button>
+            <span class="text-stone-300">|</span>
+            <button type="button" onclick="toggleAllTypes(false)" class="text-xs font-semibold text-stone-500 hover:underline">清除</button>
+          </div>
+        </div>
+        <div id="typeCheckboxes" class="flex flex-wrap gap-2">
+          <!-- 由 JS 動態生成勾選標籤 -->
+        </div>
+      </div>
+
+      <!-- 操作按鈕列 -->
+      <div class="mt-4 flex flex-wrap items-center gap-2 sm:gap-3">
+        <button type="button" onclick="generateWorksheet()"
+          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition">
+          🔄 重新生成題目
+        </button>
+        <button type="button" onclick="checkAnswers()"
+          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition">
+          ✅ 核對答案
+        </button>
+        <button type="button" id="toggleAnsBtn" onclick="toggleAllAnswers()"
+          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-sm transition">
+          👁️ 顯示參考答案與引導
+        </button>
+        <button type="button" onclick="window.print()"
+          class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-900 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition">
+          🖨️ 列印 A4 練習卷
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 成績與提示橫幅（列印時隱藏） -->
+  <div id="scoreBanner" class="no-print hidden max-w-4xl mx-auto px-4 mt-4">
+    <div id="scoreBannerInner" class="rounded-2xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
+      <div class="flex items-center gap-3">
+        <span id="scoreEmoji" class="text-3xl">🎉</span>
+        <div>
+          <p id="scoreTitle" class="font-extrabold text-base sm:text-lg"></p>
+          <p id="scoreDesc" class="text-xs sm:text-sm opacity-90"></p>
+        </div>
+      </div>
+      <button type="button" onclick="hideScoreBanner()" class="self-end sm:self-center text-xs font-bold px-3 py-1.5 rounded-lg bg-white/70 hover:bg-white">關閉</button>
+    </div>
+  </div>
+
+  <!-- 主要練習卷區域 -->
+  <main class="worksheet-container max-w-4xl mx-auto px-4 mt-6">
+    <!-- 列印專用頁首 -->
+    <div class="print-only mb-4 pb-3 border-b-2 border-stone-800">
+      <div class="flex justify-between items-end">
+        <div>
+          <h1 class="text-xl font-black tracking-wide">小一面試數學與邏輯練習卷</h1>
+          <p id="printSubtitle" class="text-xs text-stone-600 mt-0.5">難度：標準小一面試（20以內）</p>
+        </div>
+        <div class="text-sm font-semibold space-x-4">
+          <span>姓名：______________</span>
+          <span>日期：___________</span>
+          <span>得分：______ / ______</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 題目容器 -->
+    <div id="questionsContainer" class="space-y-5">
+      <!-- 由 JS 動態生成題目卡片 -->
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 題型定義與全域狀態
+    // =========================================================================
+    const QUESTION_TYPES = [
+      { id: 'oddEven',    label: '1. 單雙數範圍',   defaultChecked: true },
+      { id: 'numberBond', label: '2. 數字分合圓圈', defaultChecked: true },
+      { id: 'pairTable',  label: '3. 兩兩配對加法', defaultChecked: true },
+      { id: 'ladderAdd',  label: '4. 相鄰加法數陣', defaultChecked: true },
+      { id: 'pattern',    label: '5. 圖形數字規律', defaultChecked: true },
+      { id: 'jumpLogic',  label: '6. 跳格仔邏輯',   defaultChecked: true },
+      { id: 'cardPairs',  label: '7. 數字卡配對',   defaultChecked: true },
+      { id: 'wordProb',   label: '8. 生活加減應用', defaultChecked: true },
+      { id: 'trickMult',  label: '9. 巧算乘法挑戰', defaultChecked: true },
+      { id: 'tangram',    label: '10. 七巧板任務卡', defaultChecked: true }
+    ];
+
+    let activeTypes = new Set(QUESTION_TYPES.filter(t => t.defaultChecked).map(t => t.id));
+    let currentQuestions = [];
+    let answersVisible = false;
+    let lastFocusedPatternInput = null;
+
+    // 隨機整數 [min, max]
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // 洗牌陣列
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // 取得目前難度設定
+    function getDifficultyConfig() {
+      const diff = document.getElementById('difficultySelect').value;
+      if (diff === 'basic') {
+        return { key: 'basic', name: '基礎（10以內）', maxSum: 10, minSum: 4, ladderLen: 6, jumpMax: 12 };
+      } else if (diff === 'advanced') {
+        return { key: 'advanced', name: '進階挑戰（30以內）', maxSum: 30, minSum: 12, ladderLen: 8, jumpMax: 18 };
+      }
+      return { key: 'standard', name: '標準小一面試（20以內）', maxSum: 20, minSum: 9, ladderLen: 7, jumpMax: 16 };
+    }
+
+    // =========================================================================
+    // 2. 初始化題型勾選器
+    // =========================================================================
+    function renderTypeCheckboxes() {
+      const container = document.getElementById('typeCheckboxes');
+      container.innerHTML = QUESTION_TYPES.map(t => {
+        const checked = activeTypes.has(t.id);
+        return `
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer select-none transition
+            ${checked ? 'bg-amber-100 border-amber-400 text-amber-900' : 'bg-stone-50 border-stone-200 text-stone-500 hover:bg-stone-100'}">
+            <input type="checkbox" value="${t.id}" ${checked ? 'checked' : ''}
+              onchange="onTypeToggle('${t.id}', this.checked)"
+              class="accent-amber-600 rounded w-3.5 h-3.5" />
+            <span>${t.label}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function onTypeToggle(id, isChecked) {
+      if (isChecked) activeTypes.add(id);
+      else activeTypes.delete(id);
+      renderTypeCheckboxes();
+      generateWorksheet();
+    }
+
+    function toggleAllTypes(selectAll) {
+      if (selectAll) {
+        QUESTION_TYPES.forEach(t => activeTypes.add(t.id));
+      } else {
+        activeTypes.clear();
+      }
+      renderTypeCheckboxes();
+      generateWorksheet();
+    }
+
+    // =========================================================================
+    // 3. 各題型資料生成器 (確保數學正確、合理、不重複)
+    // =========================================================================
+
+    // 題型 1：單雙數範圍題
+    function genOddEven(cfg) {
+      const isOdd = Math.random() < 0.5;
+      const typeLabel = isOdd ? '單數' : '雙數';
+      const maxVal = cfg.key === 'basic' ? 12 : (cfg.key === 'standard' ? 20 : 30);
+      const low = randInt(2, maxVal - 8);
+      const high = low + randInt(6, 8);
+      const ansList = [];
+      for (let n = low + 1; n < high; n++) {
+        if ((isOdd && n % 2 !== 0) || (!isOdd && n % 2 === 0)) {
+          ansList.push(n);
+        }
+      }
+      return {
+        type: 'oddEven',
+        title: '單雙數辨識',
+        prompt: `請寫出比 <span class="font-extrabold text-amber-800 text-lg">${low}</span> 大，但比 <span class="font-extrabold text-amber-800 text-lg">${high}</span> 小的所有<span class="underline decoration-amber-400 decoration-2 font-extrabold">${typeLabel}</span>。`,
+        ansList,
+        explanation: `比 ${low} 大又比 ${high} 小的數有 ${Array.from({length: high - low - 1}, (_, i) => low + 1 + i).join('、')}，其中的${typeLabel}是：<b>${ansList.join('、')}</b>。`
+      };
+    }
+
+    // 題型 2：數字分合圓圈圖 (4組)
+    function genNumberBond(cfg) {
+      const sets = [];
+      const usedKeys = new Set();
+      let guard = 0;
+      while (sets.length < 4 && guard < 100) {
+        guard++;
+        const total = randInt(cfg.minSum, cfg.maxSum);
+        const left = randInt(2, total - 2);
+        const right = total - left;
+        const key = `${total}-${Math.min(left, right)}`;
+        if (usedKeys.has(key)) continue;
+        usedKeys.add(key);
+
+        // 隨機挖空大圓(top)、左小圓(left)或右小圓(right)
+        const blanks = ['top', 'left', 'right'];
+        const blankPos = blanks[sets.length % 3 === 0 ? 0 : randInt(0, 2)];
+        sets.push({ total, left, right, blankPos });
+      }
+      return {
+        type: 'numberBond',
+        title: '數字分合圓圈圖',
+        prompt: '上面大圓的數字等於下面兩個小圓相加的和，請填出空白圓圈內的數字。',
+        sets,
+        explanation: sets.map((s, i) => `第 ${i+1} 組：${s.left} + ${s.right} = ${s.total}（答案：<b>${s.blankPos === 'top' ? s.total : (s.blankPos === 'left' ? s.left : s.right)}</b>）`).join('；')
+      };
+    }
+
+    // 題型 3：兩兩配對加法表 (4組)
+    function genPairTable(cfg) {
+      const pairs = [];
+      const used = new Set();
+      let guard = 0;
+      while (pairs.length < 4 && guard < 100) {
+        guard++;
+        const top = randInt(cfg.minSum, cfg.maxSum);
+        const b1 = randInt(1, top - 1);
+        const b2 = top - b1;
+        const key = `${top}-${b1}`;
+        if (used.has(key)) continue;
+        used.add(key);
+        // 第1組固定挖上排，其餘隨機挖上排或下排其中一格
+        const blank = pairs.length === 0 ? 'top' : ['top', 'b1', 'b2'][randInt(0, 2)];
+        pairs.push({ top, b1, b2, blank });
+      }
+      return {
+        type: 'pairTable',
+        title: '兩兩配對加法表',
+        prompt: '上排每一個數字，都等於它正下方兩個數字的和。請在空格填上正確數字。',
+        pairs,
+        explanation: pairs.map((p, i) => `第 ${i+1} 組：${p.b1} + ${p.b2} = ${p.top}`).join('；')
+      };
+    }
+
+    // 題型 4：相鄰加法數陣（階梯加法）
+    function genLadderAdd(cfg) {
+      const len = cfg.ladderLen; // 6 ~ 8
+      const maxSingle = cfg.key === 'basic' ? 5 : (cfg.key === 'standard' ? 9 : 14);
+      const topRow = [];
+      for (let i = 0; i < len; i++) {
+        topRow.push(randInt(1, maxSingle));
+      }
+      const bottomRow = [];
+      for (let i = 0; i < len - 1; i++) {
+        bottomRow.push(topRow[i] + topRow[i + 1]);
+      }
+      // 隨機預填 2 個提示數字（首個必顯示讓小朋友容易看懂規律）
+      const hintIndices = new Set([0]);
+      const secondHint = randInt(2, bottomRow.length - 1);
+      hintIndices.add(secondHint);
+      if (bottomRow.length >= 6) {
+        hintIndices.add(Math.floor(bottomRow.length / 2));
+      }
+      return {
+        type: 'ladderAdd',
+        title: '相鄰加法數陣',
+        prompt: '下排每一格的數字，都是上方相鄰兩個數字相加的和。請觀察提示並完成其餘空格。',
+        topRow,
+        bottomRow,
+        hintIndices: Array.from(hintIndices),
+        explanation: `下排完整數字依序為：<b>${bottomRow.join('、')}</b>。`
+      };
+    }
+
+    // 題型 5：圖形與數字規律格子 (共 12 格，3或4格一循環)
+    function genPattern(cfg) {
+      const shapes = ['△', '○', '□', '☆'];
+      const chosenShapes = shuffle(shapes);
+      const cycleLen = Math.random() < 0.5 ? 3 : 4;
+      const numVal = String(randInt(1, 9));
+
+      // 建立一個循環單位，包含幾何圖形與 1 個數字
+      const unit = [];
+      for (let i = 0; i < cycleLen - 1; i++) {
+        unit.push(chosenShapes[i]);
+      }
+      const numPos = randInt(0, cycleLen - 1);
+      unit.splice(numPos, 0, numVal);
+
+      const cells = [];
+      for (let i = 0; i < 12; i++) {
+        cells.push(unit[i % cycleLen]);
+      }
+
+      // 在後段（第 6~11 格）隨機挖空 3~4 格
+      const blankCount = cfg.key === 'basic' ? 3 : 4;
+      const candidateIndices = [5, 6, 7, 8, 9, 10, 11];
+      const blankIndices = shuffle(candidateIndices).slice(0, blankCount).sort((a, b) => a - b);
+
+      return {
+        type: 'pattern',
+        title: '圖形與數字規律',
+        prompt: '找出方格內圖形與數字的排列規律，並在空白格子填入正確的圖形或數字。',
+        unit,
+        cells,
+        blankIndices,
+        quickOptions: [...new Set(unit)],
+        explanation: `規律是每 <b>${cycleLen} 格</b>一組循環：「${unit.join('、')}」。空格由左至右依序應填：<b>${blankIndices.map(idx => cells[idx]).join('、')}</b>。`
+      };
+    }
+
+    // 題型 6：跳格仔邏輯應用題
+    function genJumpLogic(cfg) {
+      const animals = [
+        { name: '小兔', emoji: '🐰' },
+        { name: '青蛙', emoji: '🐸' },
+        { name: '袋鼠', emoji: '🦘' }
+      ];
+      const animal = animals[randInt(0, animals.length - 1)];
+      const step = randInt(2, 4);
+      let total = randInt(8, cfg.jumpMax);
+      // 盡量讓題目有餘數，更能考驗小一面試「最後剩下不足也要多跳1步」的邏輯
+      if (total % step === 0 && total + 1 <= cfg.jumpMax) {
+        total += 1;
+      }
+      const ans = Math.ceil(total / step);
+      const remainder = total % step;
+      const stepsExplain = [];
+      for (let s = 1; s <= ans; s++) {
+        const reach = Math.min(s * step, total);
+        stepsExplain.push(`第 ${s} 步跳到第 ${reach} 格`);
+      }
+
+      return {
+        type: 'jumpLogic',
+        title: '跳格仔邏輯應用題',
+        animal,
+        total,
+        step,
+        ans,
+        prompt: `有 <b>${total}</b> 個格仔，${animal.name} ${animal.emoji} 每次最多只可以跳 <b>${step}</b> 格，請問${animal.name}最少要跳幾多步才能跳完這 ${total} 格呢？`,
+        explanation: `${stepsExplain.join('，')}。${remainder > 0 ? `（最後剩下 ${remainder} 格仍需多跳 1 步）` : ''}所以最少要跳 <b>${ans}</b> 步。`
+      };
+    }
+
+    // 題型 7：數字卡配對算式
+    function genCardPairs(cfg) {
+      const maxCard = cfg.key === 'basic' ? 6 : (cfg.key === 'standard' ? 9 : 12);
+      const pool = Array.from({ length: maxCard }, (_, i) => i + 1);
+      const picked = shuffle(pool).slice(0, 4).sort((a, b) => a - b);
+
+      // 隨機配對成兩組
+      const shuffled = shuffle(picked);
+      const sumA = shuffled[0] + shuffled[1];
+      const sumB = shuffled[2] + shuffled[3];
+
+      return {
+        type: 'cardPairs',
+        title: '數字卡配對算式',
+        cards: picked,
+        sumA,
+        sumB,
+        sampleSol: [shuffled[0], shuffled[1], shuffled[2], shuffled[3]],
+        prompt: '每張數字卡<b>只可以用一次</b>，請將它們填入下面的算式中，使兩條算式都成立：',
+        explanation: `參考填法：<b>${shuffled[0]} + ${shuffled[1]} = ${sumA}</b>，以及 <b>${shuffled[2]} + ${shuffled[3]} = ${sumB}</b>。（只要四張卡各用一次且算式正確即可！）`
+      };
+    }
+
+    // 題型 8：生活加減應用題
+    function genWordProb(cfg) {
+      const maxN = cfg.key === 'basic' ? 10 : (cfg.key === 'standard' ? 18 : 26);
+      const templates = [
+        () => {
+          const total = randInt(Math.max(6, maxN - 6), maxN);
+          const give = randInt(2, total - 2);
+          const ans = total - give;
+          return {
+            text: `媽媽買了 <b>${total}</b> 個蘋果，分了 <b>${give}</b> 個給細佬，請問媽媽還剩下幾個蘋果？`,
+            unit: '個',
+            ans,
+            explain: `減法算式：${total} - ${give} = <b>${ans}</b> 個。`
+          };
+        },
+        () => {
+          const total = randInt(Math.max(8, maxN - 5), maxN);
+          const eat = randInt(2, Math.floor(total / 2) - 1);
+          const give = randInt(2, total - eat - 1);
+          const ans = total - eat - give;
+          return {
+            text: `姐姐原本有 <b>${total}</b> 粒糖果，自己吃了 <b>${eat}</b> 粒，又送了 <b>${give}</b> 粒給妹妹，請問姐姐現在剩下幾粒糖果？`,
+            unit: '粒',
+            ans,
+            explain: `連減算式：${total} - ${eat} - ${give} = <b>${ans}</b> 粒。`
+          };
+        },
+        () => {
+          const a = randInt(3, Math.floor(maxN / 2));
+          const b = randInt(3, maxN - a);
+          const ans = a + b;
+          return {
+            text: `爸爸帶了 <b>${a}</b> 架玩具車回家，表哥又送了 <b>${b}</b> 架給小明，請問小明現在一共有幾架玩具車？`,
+            unit: '架',
+            ans,
+            explain: `加法算式：${a} + ${b} = <b>${ans}</b> 架。`
+          };
+        },
+        () => {
+          const onBus = randInt(6, maxN - 4);
+          const off = randInt(2, onBus - 2);
+          const on = randInt(2, 6);
+          const ans = onBus - off + on;
+          return {
+            text: `校巴上原本有 <b>${onBus}</b> 位小朋友，到站後有 <b>${off}</b> 位落車，又有 <b>${on}</b> 位上車。現在校巴上有幾位小朋友？`,
+            unit: '位',
+            ans,
+            explain: `加減混合：${onBus} - ${off} + ${on} = <b>${ans}</b> 位。`
+          };
+        }
+      ];
+
+      const chosen = templates[randInt(0, templates.length - 1)]();
+      return {
+        type: 'wordProb',
+        title: '生活加減應用題',
+        prompt: chosen.text,
+        unit: chosen.unit,
+        ans: chosen.ans,
+        explanation: chosen.explain
+      };
+    }
+
+    // 題型 9：巧算乘法挑戰題（嚴格限制兩個數字皆為 2 至 9，絕不出現 >= 10 的乘數或被乘數）
+    function genTrickMult(cfg) {
+      let a, b;
+
+      if (cfg.key === 'basic') {
+        // 基礎：2 至 5
+        a = randInt(2, 5);
+        b = randInt(2, 5);
+      } else if (cfg.key === 'standard') {
+        // 標準：3 至 9，優先出乘 9 或乘 8 的巧算題
+        a = randInt(3, 9);
+        const r = Math.random();
+        if (r < 0.5) {
+          b = 9;
+        } else if (r < 0.8) {
+          b = 8;
+        } else {
+          b = randInt(3, 9);
+        }
+      } else {
+        // 進階：6 至 9
+        a = randInt(6, 9);
+        b = randInt(6, 9);
+      }
+
+      const ans = a * b;
+      let explanation = '';
+
+      if (b === 9) {
+        explanation = `<b>巧算引導：</b>先算 ${a} × 10 = ${a * 10}，因為題目是乘以 9（少了 1 個 ${a}），所以再減去 ${a}：<b>${a * 10} - ${a} = ${ans}</b>！`;
+      } else if (a === 9) {
+        explanation = `<b>巧算引導：</b>先算 10 × ${b} = ${10 * b}，因為題目是 9 個 ${b}（少了 1 個 ${b}），所以再減去 ${b}：<b>${10 * b} - ${b} = ${ans}</b>！`;
+      } else if (b === 8) {
+        explanation = `<b>巧算引導：</b>可以想成先算 ${a} × 10 = ${a * 10}，再減去 2 個 ${a}（即 ${a * 2}）：<b>${a * 10} - ${a * 2} = ${ans}</b>；或者拆成 ${a}×5 (${a * 5}) + ${a}×3 (${a * 3}) = <b>${ans}</b>！`;
+      } else if (b > 5) {
+        const rem = b - 5;
+        explanation = `<b>巧算引導：</b>可以把 ${b} 拆成 5 和 ${rem}：先算 ${a} × 5 = ${a * 5}，再算 ${a} × ${rem} = ${a * rem}，合起來就是 <b>${a * 5} + ${a * rem} = ${ans}</b>！`;
+      } else {
+        explanation = `<b>巧算引導：</b>可以想成 ${b} 個 ${a} 相加：${Array(b).fill(a).join(' + ')} = <b>${ans}</b>！`;
+      }
+
+      return {
+        type: 'trickMult',
+        title: '巧算乘法挑戰題 ⭐',
+        expr: `${a} × ${b} =`,
+        ans,
+        prompt: `動動腦筋！不用死背乘法表，試試推算出 <span class="text-xl font-black text-indigo-700">${a} × ${b} = ?</span>`,
+        explanation
+      };
+    }
+
+    // 題型 10：七巧板拼圖面試任務卡
+    function genTangram() {
+      const tasks = [
+        {
+          taskTitle: '用「1 個平行四邊形」和「2 個細三角形」拼成一個大三角形',
+          piecesSvg: `
+            <svg viewBox="0 0 220 75" class="w-56 h-20">
+              <!-- 平行四邊形 -->
+              <polygon points="15,60 55,60 75,20 35,20" fill="#F59E0B" stroke="#92400E" stroke-width="2"/>
+              <text x="45" y="73" font-size="10" text-anchor="middle" fill="#475569">平行四邊形</text>
+              <!-- 細三角形 1 -->
+              <polygon points="100,60 140,60 100,20" fill="#3B82F6" stroke="#1E3A8A" stroke-width="2"/>
+              <text x="118" y="73" font-size="10" text-anchor="middle" fill="#475569">細三角形</text>
+              <!-- 細三角形 2 -->
+              <polygon points="160,60 200,60 160,20" fill="#10B981" stroke="#065F46" stroke-width="2"/>
+              <text x="178" y="73" font-size="10" text-anchor="middle" fill="#475569">細三角形</text>
+            </svg>
+          `,
+          solutionSvg: `
+            <svg viewBox="0 0 180 95" class="w-44 h-24">
+              <!-- 大三角形底邊 140, 高 70 -->
+              <!-- 左下細三角形 -->
+              <polygon points="20,85 90,85 55,50" fill="#3B82F6" stroke="#1E3A8A" stroke-width="2"/>
+              <!-- 右下平行四邊形 -->
+              <polygon points="90,85 160,85 125,50 55,50" fill="#F59E0B" stroke="#92400E" stroke-width="2"/>
+              <!-- 頂部細三角形 -->
+              <polygon points="55,50 125,50 90,15" fill="#10B981" stroke="#065F46" stroke-width="2"/>
+            </svg>
+          `,
+          tip: '面試官評分重點：觀察小朋友是否懂得「翻轉」平行四邊形，以及是否能先找出直角邊對齊底邊。'
+        },
+        {
+          taskTitle: '用「1 個正方形」和「2 個細三角形」拼成一個大三角形',
+          piecesSvg: `
+            <svg viewBox="0 0 220 75" class="w-56 h-20">
+              <!-- 正方形 -->
+              <rect x="25" y="20" width="38" height="38" fill="#EC4899" stroke="#831843" stroke-width="2"/>
+              <text x="44" y="73" font-size="10" text-anchor="middle" fill="#475569">正方形</text>
+              <!-- 細三角形 1 -->
+              <polygon points="95,58 135,58 95,18" fill="#3B82F6" stroke="#1E3A8A" stroke-width="2"/>
+              <text x="115" y="73" font-size="10" text-anchor="middle" fill="#475569">細三角形</text>
+              <!-- 細三角形 2 -->
+              <polygon points="155,58 195,58 155,18" fill="#10B981" stroke="#065F46" stroke-width="2"/>
+              <text x="175" y="73" font-size="10" text-anchor="middle" fill="#475569">細三角形</text>
+            </svg>
+          `,
+          solutionSvg: `
+            <svg viewBox="0 0 180 95" class="w-44 h-24">
+              <!-- 中間旋轉 45 度的正方形 -->
+              <polygon points="90,85 125,50 90,15 55,50" fill="#EC4899" stroke="#831843" stroke-width="2"/>
+              <!-- 左邊細三角形 -->
+              <polygon points="20,85 90,85 55,50" fill="#3B82F6" stroke="#1E3A8A" stroke-width="2"/>
+              <!-- 右邊細三角形 -->
+              <polygon points="90,85 160,85 125,50" fill="#10B981" stroke="#065F46" stroke-width="2"/>
+            </svg>
+          `,
+          tip: '面試官評分重點：將正方形「斜放（像菱形）」在中間，左右兩側各補上一個細三角形，即可拼成漂亮的大三角形！'
+        },
+        {
+          taskTitle: '用「2 個細三角形」分別拼出：一個正方形、一個平行四邊形、一個中三角形',
+          piecesSvg: `
+            <svg viewBox="0 0 160 75" class="w-44 h-20">
+              <polygon points="20,58 65,58 20,13" fill="#3B82F6" stroke="#1E3A8A" stroke-width="2"/>
+              <text x="42" y="73" font-size="10" text-anchor="middle" fill="#475569">細三角形 A</text>
+              <polygon points="90,58 135,58 90,13" fill="#10B981" stroke="#065F46" stroke-width="2"/>
+              <text x="112" y="73" font-size="10" text-anchor="middle" fill="#475569">細三角形 B</text>
+            </svg>
+          `,
+          solutionSvg: `
+            <svg viewBox="0 0 260 75" class="w-64 h-20">
+              <!-- 正方形 -->
+              <polygon points="15,58 55,58 15,18" fill="#3B82F6" stroke="#1E3A8A" stroke-width="1.5"/>
+              <polygon points="55,58 55,18 15,18" fill="#10B981" stroke="#065F46" stroke-width="1.5"/>
+              <text x="35" y="72" font-size="10" text-anchor="middle" fill="#334155">正方形</text>
+              <!-- 平行四邊形 -->
+              <polygon points="85,58 125,58 85,18" fill="#3B82F6" stroke="#1E3A8A" stroke-width="1.5"/>
+              <polygon points="125,58 165,58 125,18" fill="#10B981" stroke="#065F46" stroke-width="1.5" transform="rotate(180 125 38)"/>
+              <text x="115" y="72" font-size="10" text-anchor="middle" fill="#334155">平行四邊形</text>
+              <!-- 中三角形 -->
+              <polygon points="175,58 215,58 215,18" fill="#3B82F6" stroke="#1E3A8A" stroke-width="1.5"/>
+              <polygon points="215,58 255,58 215,18" fill="#10B981" stroke="#065F46" stroke-width="1.5"/>
+              <text x="215" y="72" font-size="10" text-anchor="middle" fill="#334155">中三角形</text>
+            </svg>
+          `,
+          tip: '面試官評分重點：這是七巧板最核心的基礎能力！斜邊相貼變正方形，直角邊相貼變三角形或平行四邊形。'
+        }
+      ];
+
+      const chosen = tasks[randInt(0, tasks.length - 1)];
+      return {
+        type: 'tangram',
+        title: '七巧板拼圖面試任務卡 🎨',
+        prompt: `面試實作任務：請拿出實體七巧板，嘗試<b>${chosen.taskTitle}</b>。`,
+        piecesSvg: chosen.piecesSvg,
+        solutionSvg: chosen.solutionSvg,
+        explanation: chosen.tip
+      };
+    }
+
+    // =========================================================================
+    // 4. 渲染整個練習卷
+    // =========================================================================
+    function generateWorksheet() {
+      hideScoreBanner();
+      answersVisible = false;
+      updateToggleBtnText();
+
+      const cfg = getDifficultyConfig();
+      document.getElementById('printSubtitle').textContent = `難度：${cfg.name}`;
+
+      currentQuestions = [];
+      const generators = {
+        oddEven: genOddEven,
+        numberBond: genNumberBond,
+        pairTable: genPairTable,
+        ladderAdd: genLadderAdd,
+        pattern: genPattern,
+        jumpLogic: genJumpLogic,
+        cardPairs: genCardPairs,
+        wordProb: genWordProb,
+        trickMult: genTrickMult,
+        tangram: genTangram
+      };
+
+      QUESTION_TYPES.forEach(t => {
+        if (activeTypes.has(t.id)) {
+          currentQuestions.push(generators[t.id](cfg));
+        }
+      });
+
+      const container = document.getElementById('questionsContainer');
+      if (currentQuestions.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl bg-white border border-amber-200 p-10 text-center text-stone-500">
+            <p class="text-lg font-bold">尚未勾選任何題型</p>
+            <p class="text-sm mt-1">請在上方勾選至少一種題型，再點擊「重新生成題目」。</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = currentQuestions.map((q, idx) => renderQuestionCard(q, idx)).join('');
+    }
+
+    // 渲染單一題目卡片
+    function renderQuestionCard(q, idx) {
+      const qNum = idx + 1;
+      let bodyHtml = '';
+
+      if (q.type === 'oddEven') {
+        bodyHtml = `
+          <p class="text-base sm:text-lg text-stone-800 leading-relaxed">${q.prompt}</p>
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <span class="text-sm font-bold text-stone-600">答案：</span>
+            <input type="text" data-q="${idx}" data-kind="oddEven"
+              placeholder="例如：11、13、15（可用空格或逗號分隔）"
+              class="paper-line w-full sm:w-80 px-3 py-2 text-lg font-bold text-stone-800 border-2 border-stone-300 rounded-xl focus:border-amber-500 focus:outline-none" />
+          </div>
+        `;
+      }
+      else if (q.type === 'numberBond') {
+        bodyHtml = `
+          <p class="text-sm sm:text-base text-stone-700 mb-3">${q.prompt}</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            ${q.sets.map((s, sIdx) => `
+              <div class="relative flex flex-col items-center p-2 rounded-xl bg-amber-50/40 border border-amber-100">
+                <svg viewBox="0 0 140 120" class="w-32 h-28 overflow-visible">
+                  <!-- 連線 -->
+                  <line x1="70" y1="32" x2="35" y2="88" stroke="#94A3B8" stroke-width="2.5" />
+                  <line x1="70" y1="32" x2="105" y2="88" stroke="#94A3B8" stroke-width="2.5" />
+                  <!-- 大圓 -->
+                  <circle cx="70" cy="30" r="24" fill="${s.blankPos === 'top' ? '#FFFFFF' : '#FEF3C7'}" stroke="#D97706" stroke-width="2.5" />
+                  <!-- 左小圓 -->
+                  <circle cx="35" cy="90" r="20" fill="${s.blankPos === 'left' ? '#FFFFFF' : '#F8FAFC'}" stroke="#64748B" stroke-width="2" />
+                  <!-- 右小圓 -->
+                  <circle cx="105" cy="90" r="20" fill="${s.blankPos === 'right' ? '#FFFFFF' : '#F8FAFC'}" stroke="#64748B" stroke-width="2" />
+                  ${s.blankPos !== 'top' ? `<text x="70" y="37" text-anchor="middle" font-size="20" font-weight="800" fill="#92400E">${s.total}</text>` : ''}
+                  ${s.blankPos !== 'left' ? `<text x="35" y="96" text-anchor="middle" font-size="17" font-weight="700" fill="#334155">${s.left}</text>` : ''}
+                  ${s.blankPos !== 'right' ? `<text x="105" y="96" text-anchor="middle" font-size="17" font-weight="700" fill="#334155">${s.right}</text>` : ''}
+                </svg>
+                <!-- 對應空白圓圈的覆蓋輸入框 -->
+                ${s.blankPos === 'top' ? `
+                  <input type="number" data-q="${idx}" data-sub="${sIdx}" data-ans="${s.total}"
+                    class="svg-circle-input absolute top-[18px] left-1/2 -translate-x-1/2 w-10 h-9 text-center text-lg font-extrabold text-amber-900 bg-transparent border-b-2 border-dashed border-amber-400 focus:outline-none focus:border-amber-600" />
+                ` : ''}
+                ${s.blankPos === 'left' ? `
+                  <input type="number" data-q="${idx}" data-sub="${sIdx}" data-ans="${s.left}"
+                    class="svg-circle-input absolute bottom-[14px] left-[calc(50%-32px)] -translate-x-1/2 w-9 h-8 text-center text-base font-extrabold text-stone-800 bg-transparent border-b-2 border-dashed border-stone-400 focus:outline-none focus:border-amber-600" />
+                ` : ''}
+                ${s.blankPos === 'right' ? `
+                  <input type="number" data-q="${idx}" data-sub="${sIdx}" data-ans="${s.right}"
+                    class="svg-circle-input absolute bottom-[14px] left-[calc(50%+32px)] -translate-x-1/2 w-9 h-8 text-center text-base font-extrabold text-stone-800 bg-transparent border-b-2 border-dashed border-stone-400 focus:outline-none focus:border-amber-600" />
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      else if (q.type === 'pairTable') {
+        bodyHtml = `
+          <p class="text-sm sm:text-base text-stone-700 mb-3">${q.prompt}</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            ${q.pairs.map((p, pIdx) => `
+              <div class="border-2 border-stone-300 rounded-xl overflow-hidden bg-white">
+                <!-- 上排 -->
+                <div class="h-12 flex items-center justify-center bg-amber-50/70 border-b-2 border-stone-300">
+                  ${p.blank === 'top'
+                    ? `<input type="number" data-q="${idx}" data-sub="${pIdx}" data-ans="${p.top}" class="paper-box w-14 h-9 text-center text-lg font-extrabold border-2 border-dashed border-amber-400 rounded-lg bg-white focus:outline-none focus:border-amber-600" />`
+                    : `<span class="text-xl font-black text-amber-900">${p.top}</span>`
+                  }
+                </div>
+                <!-- 下排兩格 -->
+                <div class="grid grid-cols-2 divide-x-2 divide-stone-300 h-12">
+                  <div class="flex items-center justify-center">
+                    ${p.blank === 'b1'
+                      ? `<input type="number" data-q="${idx}" data-sub="${pIdx}" data-ans="${p.b1}" class="paper-box w-11 h-8 text-center text-base font-bold border-2 border-dashed border-stone-400 rounded-lg focus:outline-none focus:border-amber-600" />`
+                      : `<span class="text-lg font-bold text-stone-700">${p.b1}</span>`
+                    }
+                  </div>
+                  <div class="flex items-center justify-center">
+                    ${p.blank === 'b2'
+                      ? `<input type="number" data-q="${idx}" data-sub="${pIdx}" data-ans="${p.b2}" class="paper-box w-11 h-8 text-center text-base font-bold border-2 border-dashed border-stone-400 rounded-lg focus:outline-none focus:border-amber-600" />`
+                      : `<span class="text-lg font-bold text-stone-700">${p.b2}</span>`
+                    }
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      else if (q.type === 'ladderAdd') {
+        bodyHtml = `
+          <p class="text-sm sm:text-base text-stone-700 mb-3">${q.prompt}</p>
+          <div class="overflow-x-auto pb-1">
+            <div class="inline-flex flex-col items-center min-w-full">
+              <!-- 上排數字 -->
+              <div class="flex justify-center gap-2 sm:gap-3">
+                ${q.topRow.map(num => `
+                  <div class="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center rounded-xl bg-stone-100 border border-stone-300 text-lg sm:text-xl font-extrabold text-stone-800">
+                    ${num}
+                  </div>
+                `).join('')}
+              </div>
+              <!-- 下排交錯數字 -->
+              <div class="flex justify-center gap-2 sm:gap-3 mt-2.5">
+                ${q.bottomRow.map((num, bIdx) => {
+                  const isHint = q.hintIndices.includes(bIdx);
+                  if (isHint) {
+                    return `
+                      <div class="w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center rounded-xl bg-amber-100 border-2 border-amber-300 text-lg sm:text-xl font-black text-amber-900">
+                        ${num}
+                      </div>
+                    `;
+                  }
+                  return `
+                    <input type="number" data-q="${idx}" data-sub="${bIdx}" data-ans="${num}"
+                      class="paper-box w-10 h-10 sm:w-12 sm:h-12 text-center text-lg sm:text-xl font-extrabold rounded-xl border-2 border-dashed border-amber-400 bg-white focus:outline-none focus:border-amber-600" />
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      else if (q.type === 'pattern') {
+        bodyHtml = `
+          <p class="text-sm sm:text-base text-stone-700 mb-3">${q.prompt}</p>
+          <div class="grid grid-cols-6 sm:grid-cols-12 gap-1.5">
+            ${q.cells.map((val, cIdx) => {
+              const isBlank = q.blankIndices.includes(cIdx);
+              if (!isBlank) {
+                return `
+                  <div class="h-12 flex items-center justify-center rounded-lg border-2 border-stone-300 bg-stone-50 text-xl font-extrabold text-stone-800">
+                    ${val}
+                  </div>
+                `;
+              }
+              return `
+                <input type="text" maxlength="2" data-q="${idx}" data-sub="${cIdx}" data-ans="${val}"
+                  onfocus="lastFocusedPatternInput = this"
+                  class="paper-box h-12 w-full text-center text-xl font-extrabold rounded-lg border-2 border-dashed border-amber-500 bg-amber-50/30 focus:outline-none focus:bg-white focus:border-amber-600" />
+              `;
+            }).join('')}
+          </div>
+          <!-- 螢幕快速點選輸入列（列印時隱藏） -->
+          <div class="no-print mt-3 flex flex-wrap items-center gap-2 text-xs text-stone-500">
+            <span>點擊空格後，可快速點選填入：</span>
+            ${q.quickOptions.map(opt => `
+              <button type="button" onclick="fillPatternSymbol('${opt}', ${idx})"
+                class="px-3 py-1 rounded-lg bg-white border border-stone-300 hover:bg-amber-100 hover:border-amber-400 text-base font-bold text-stone-800 shadow-sm transition">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+        `;
+      }
+      else if (q.type === 'jumpLogic') {
+        bodyHtml = `
+          <p class="text-base sm:text-lg text-stone-800 leading-relaxed">${q.prompt}</p>
+          <!-- 視覺化格仔條 -->
+          <div class="mt-3 overflow-x-auto pb-1">
+            <div class="inline-flex items-center gap-1">
+              <span class="text-xl mr-1" title="${q.animal.name}">${q.animal.emoji}</span>
+              ${Array.from({ length: q.total }, (_, i) => `
+                <div class="w-7 h-8 sm:w-8 sm:h-9 flex items-center justify-center rounded-md border border-stone-300 bg-amber-50/50 text-xs sm:text-sm font-bold text-stone-700">
+                  ${i + 1}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="mt-4 flex items-center gap-2">
+            <span class="text-sm font-bold text-stone-600">答：最少要跳</span>
+            <input type="number" data-q="${idx}" data-ans="${q.ans}"
+              class="paper-line w-20 px-2 py-1.5 text-center text-lg font-extrabold border-2 border-stone-300 rounded-xl focus:border-amber-500 focus:outline-none" />
+            <span class="text-sm font-bold text-stone-600">步。</span>
+          </div>
+        `;
+      }
+      else if (q.type === 'cardPairs') {
+        bodyHtml = `
+          <p class="text-sm sm:text-base text-stone-700">${q.prompt}</p>
+          <!-- 數字卡展示 -->
+          <div class="mt-3 flex items-center gap-2.5">
+            <span class="text-xs font-bold text-stone-500">數字卡：</span>
+            ${q.cards.map(c => `
+              <span class="inline-flex items-center justify-center w-10 h-11 rounded-xl bg-indigo-50 border-2 border-indigo-300 text-xl font-black text-indigo-900 shadow-sm">
+                ${c}
+              </span>
+            `).join('')}
+          </div>
+          <!-- 兩條算式 -->
+          <div class="mt-4 flex flex-col sm:flex-row gap-4 sm:gap-8 text-lg font-extrabold text-stone-800">
+            <div class="flex items-center gap-2">
+              <input type="number" data-q="${idx}" data-cardpos="0" class="paper-box w-12 h-11 text-center border-2 border-stone-300 rounded-xl focus:border-amber-500 focus:outline-none" />
+              <span>+</span>
+              <input type="number" data-q="${idx}" data-cardpos="1" class="paper-box w-12 h-11 text-center border-2 border-stone-300 rounded-xl focus:border-amber-500 focus:outline-none" />
+              <span>=</span>
+              <span class="text-xl text-amber-800">${q.sumA}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="number" data-q="${idx}" data-cardpos="2" class="paper-box w-12 h-11 text-center border-2 border-stone-300 rounded-xl focus:border-amber-500 focus:outline-none" />
+              <span>+</span>
+              <input type="number" data-q="${idx}" data-cardpos="3" class="paper-box w-12 h-11 text-center border-2 border-stone-300 rounded-xl focus:border-amber-500 focus:outline-none" />
+              <span>=</span>
+              <span class="text-xl text-amber-800">${q.sumB}</span>
+            </div>
+          </div>
+        `;
+      }
+      else if (q.type === 'wordProb') {
+        bodyHtml = `
+          <p class="text-base sm:text-lg text-stone-800 leading-relaxed">${q.prompt}</p>
+          <div class="mt-4 flex items-center gap-2">
+            <span class="text-sm font-bold text-stone-600">答案：</span>
+            <input type="number" data-q="${idx}" data-ans="${q.ans}"
+              class="paper-line w-24 px-2 py-1.5 text-center text-lg font-extrabold border-2 border-stone-300 rounded-xl focus:border-amber-500 focus:outline-none" />
+            <span class="text-sm font-bold text-stone-600">${q.unit}</span>
+          </div>
+        `;
+      }
+      else if (q.type === 'trickMult') {
+        bodyHtml = `
+          <p class="text-base sm:text-lg text-stone-800 leading-relaxed">${q.prompt}</p>
+          <div class="mt-4 flex items-center gap-3">
+            <span class="text-xl font-black text-indigo-900">${q.expr}</span>
+            <input type="number" data-q="${idx}" data-ans="${q.ans}"
+              class="paper-line w-24 px-2 py-1.5 text-center text-xl font-extrabold border-2 border-indigo-300 rounded-xl focus:border-indigo-500 focus:outline-none" />
+          </div>
+        `;
+      }
+      else if (q.type === 'tangram') {
+        bodyHtml = `
+          <p class="text-base sm:text-lg text-stone-800 leading-relaxed">${q.prompt}</p>
+          <div class="mt-3 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+              <div class="text-xs font-bold text-stone-500 mb-1">所需七巧板元件：</div>
+              ${q.piecesSvg}
+            </div>
+            <div class="flex-1 text-xs sm:text-sm text-stone-600 bg-amber-50/70 border border-amber-200 rounded-xl p-3">
+              <p class="font-bold text-amber-900 mb-1">👩‍🏫 家長 / 面試官紀錄：</p>
+              <div class="flex flex-wrap gap-3 mt-1.5">
+                <label class="inline-flex items-center gap-1"><input type="checkbox" class="accent-emerald-600" /> 獨立完成</label>
+                <label class="inline-flex items-center gap-1"><input type="checkbox" class="accent-amber-600" /> 提示後完成</label>
+                <label class="inline-flex items-center gap-1"><input type="checkbox" class="accent-indigo-600" /> 能口頭解釋拼法</label>
+              </div>
+              <button type="button" onclick="toggleTangramSol(${idx})"
+                class="no-print mt-3 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 font-bold text-xs shadow-sm transition">
+                🧩 顯示／隱藏參考拼法
+              </button>
+              <div id="tangram-sol-${idx}" class="hidden mt-2.5 p-2.5 rounded-lg bg-white border border-indigo-200">
+                <div class="text-xs font-bold text-indigo-800 mb-1">參考拼法示意圖：</div>
+                ${q.solutionSvg}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <section class="question-card rounded-2xl bg-white border border-stone-200 shadow-sm p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-500 text-white font-black text-sm">
+                ${qNum}
+              </span>
+              <h2 class="text-base sm:text-lg font-extrabold text-stone-900">${q.title}</h2>
+            </div>
+            <span id="q-status-${idx}" class="no-print text-xs font-bold"></span>
+          </div>
+
+          <div>${bodyHtml}</div>
+
+          <!-- 參考答案與引導區（預設隱藏，點擊按鈕展開） -->
+          <div class="answer-box hidden mt-4 pt-3 border-t border-dashed border-indigo-200 bg-indigo-50/60 -mx-5 -mb-5 sm:-mx-6 sm:-mb-6 px-5 py-3.5 sm:px-6 rounded-b-2xl">
+            <div class="text-xs sm:text-sm text-indigo-950 leading-relaxed">
+              <span class="inline-block font-extrabold text-indigo-700 mr-1">💡 參考答案與引導：</span>
+              ${q.explanation}
+            </div>
+            ${q.type === 'tangram' ? `
+              <div class="mt-2.5 flex items-center gap-3">
+                <span class="text-xs font-bold text-indigo-800">拼法示意圖：</span>
+                <div class="bg-white p-2 rounded-lg border border-indigo-200 inline-block">${q.solutionSvg}</div>
+              </div>
+            ` : ''}
+          </div>
+        </section>
+      `;
+    }
+
+    // 快速填入規律符號
+    function fillPatternSymbol(symbol, qIdx) {
+      if (lastFocusedPatternInput && Number(lastFocusedPatternInput.dataset.q) === qIdx) {
+        lastFocusedPatternInput.value = symbol;
+        lastFocusedPatternInput.focus();
+      } else {
+        // 若未點擊空格，自動填入第一個空白的規律格
+        const inputs = document.querySelectorAll(`input[data-q="${qIdx}"]`);
+        for (const inp of inputs) {
+          if (!inp.value.trim()) {
+            inp.value = symbol;
+            lastFocusedPatternInput = inp;
+            break;
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. 智能批改與成績顯示
+    // =========================================================================
+    function checkAnswers() {
+      let totalGradable = 0;
+      let correctCount = 0;
+
+      // 清除舊狀態
+      document.querySelectorAll('input').forEach(el => {
+        el.classList.remove('input-correct', 'input-wrong');
+      });
+
+      currentQuestions.forEach((q, idx) => {
+        const statusEl = document.getElementById(`q-status-${idx}`);
+        if (q.type === 'tangram') {
+          if (statusEl) statusEl.innerHTML = '<span class="text-stone-400">實作題</span>';
+          return;
+        }
+
+        totalGradable++;
+        let isQCorrect = false;
+
+        if (q.type === 'oddEven') {
+          const inp = document.querySelector(`input[data-q="${idx}"]`);
+          const raw = inp.value.trim();
+          const nums = raw.split(/[^0-9]+/).filter(Boolean).map(Number);
+          const uniqueSorted = [...new Set(nums)].sort((a, b) => a - b);
+          const expected = [...q.ansList].sort((a, b) => a - b);
+          isQCorrect = uniqueSorted.length === expected.length && uniqueSorted.every((v, i) => v === expected[i]);
+          inp.classList.add(isQCorrect ? 'input-correct' : 'input-wrong');
+        }
+        else if (q.type === 'cardPairs') {
+          const inputs = Array.from(document.querySelectorAll(`input[data-q="${idx}"]`));
+          const vals = inputs.map(el => el.value.trim() === '' ? NaN : Number(el.value.trim()));
+          const sortedVals = [...vals].sort((a, b) => a - b);
+          const expectedCards = [...q.cards].sort((a, b) => a - b);
+          const usesExactCards = sortedVals.every((v, i) => v === expectedCards[i]);
+          const eq1Ok = (vals[0] + vals[1]) === q.sumA;
+          const eq2Ok = (vals[2] + vals[3]) === q.sumB;
+          isQCorrect = usesExactCards && eq1Ok && eq2Ok;
+          inputs.forEach(el => el.classList.add(isQCorrect ? 'input-correct' : 'input-wrong'));
+        }
+        else {
+          // 單格或多格精準比對
+          const inputs = Array.from(document.querySelectorAll(`input[data-q="${idx}"]`));
+          let allSubOk = true;
+          inputs.forEach(el => {
+            const expected = String(el.dataset.ans).trim();
+            const actual = el.value.trim();
+            if (actual === expected) {
+              el.classList.add('input-correct');
+            } else {
+              el.classList.add('input-wrong');
+              allSubOk = false;
+            }
+          });
+          isQCorrect = inputs.length > 0 && allSubOk;
+        }
+
+        if (isQCorrect) {
+          correctCount++;
+          if (statusEl) statusEl.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">✓ 答對</span>';
+        } else {
+          if (statusEl) statusEl.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700">✗ 再試試</span>';
+        }
+      });
+
+      showScoreBanner(correctCount, totalGradable);
+    }
+
+    function showScoreBanner(correct, total) {
+      const banner = document.getElementById('scoreBanner');
+      const inner = document.getElementById('scoreBannerInner');
+      const emoji = document.getElementById('scoreEmoji');
+      const title = document.getElementById('scoreTitle');
+      const desc = document.getElementById('scoreDesc');
+
+      banner.classList.remove('hidden');
+
+      if (total === 0) {
+        inner.className = 'rounded-2xl p-4 border bg-stone-50 border-stone-200 text-stone-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm';
+        emoji.textContent = '🎨';
+        title.textContent = '目前只有實作任務題喔！';
+        desc.textContent = '可以點擊「顯示參考答案與引導」查看拼法示意圖。';
+        return;
+      }
+
+      const ratio = correct / total;
+      if (ratio === 1) {
+        inner.className = 'rounded-2xl p-4 border bg-emerald-50 border-emerald-300 text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm';
+        emoji.textContent = '🏆';
+        title.textContent = `太棒了！全部答對（${correct} / ${total} 題）`;
+        desc.textContent = '小朋友的數學邏輯非常清晰，可以挑戰更高難度或重新生成新題目！';
+      } else if (ratio >= 0.6) {
+        inner.className = 'rounded-2xl p-4 border bg-amber-50 border-amber-300 text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm';
+        emoji.textContent = '🌟';
+        title.textContent = `做得不錯！答對 ${correct} / ${total} 題`;
+        desc.textContent = '紅色框框的題目可以再想想，或點擊「顯示參考答案與引導」一起看看解析。';
+      } else {
+        inner.className = 'rounded-2xl p-4 border bg-rose-50 border-rose-200 text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm';
+        emoji.textContent = '💪';
+        title.textContent = `加油！目前答對 ${correct} / ${total} 題`;
+        desc.textContent = '不用急，點擊「顯示參考答案與引導」，陪小朋友一步步理解規律吧！';
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function hideScoreBanner() {
+      document.getElementById('scoreBanner').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 6. 顯示 / 隱藏參考答案與引導
+    // =========================================================================
+    function toggleAllAnswers() {
+      answersVisible = !answersVisible;
+      document.querySelectorAll('.answer-box').forEach(box => {
+        box.classList.toggle('hidden', !answersVisible);
+      });
+      updateToggleBtnText();
+    }
+
+    function updateToggleBtnText() {
+      const btn = document.getElementById('toggleAnsBtn');
+      btn.textContent = answersVisible ? '🙈 隱藏參考答案與引導' : '👁️ 顯示參考答案與引導';
+    }
+
+    function toggleTangramSol(idx) {
+      const el = document.getElementById(`tangram-sol-${idx}`);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    // 頁面載入後初始化
+    window.onload = function () {
+      renderTypeCheckboxes();
+      generateWorksheet();
+    };
+  </script>
+</body>
+</html>

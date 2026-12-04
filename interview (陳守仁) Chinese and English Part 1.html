@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小一面試中英文自動出題與模擬器</title>
+  <style>
+    /* =========================================================================
+       1. 基礎變數與版面設定 (零外部依賴，離線可用，支援 iPad 與 A4 列印)
+       ========================================================================= */
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-light: #e2e8f0;
+
+      /* 英文主題色 (Indigo / Blue) */
+      --eng-primary: #4f46e5;
+      --eng-primary-dark: #3730a3;
+      --eng-bg-soft: #eef2ff;
+      --eng-border: #c7d2fe;
+
+      /* 中文主題色 (Emerald / Amber) */
+      --chi-primary: #059669;
+      --chi-primary-dark: #065f46;
+      --chi-bg-soft: #ecfdf5;
+      --chi-border: #a7f3d0;
+      --amber-primary: #d97706;
+      --amber-bg-soft: #fffbeb;
+      --amber-border: #fde68a;
+
+      /* 狀態色 */
+      --ok-bg: #dcfce7;
+      --ok-border: #22c55e;
+      --ok-text: #166534;
+      --err-bg: #fee2e2;
+      --err-border: #ef4444;
+      --err-text: #991b1b;
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0 0 60px 0;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .eng-font {
+      font-family: 'Nunito', 'Quicksand', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    /* =========================================================================
+       2. 頂部控制列 (列印時隱藏)
+       ========================================================================= */
+    .control-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-light);
+      box-shadow: var(--shadow-sm);
+      padding: 14px 16px;
+    }
+
+    .control-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4f46e5, #059669);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .brand p {
+      margin: 2px 0 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* 科目分頁 Tabs */
+    .subject-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+
+    /* 設定與操作按鈕列 */
+    .controls-row {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .settings-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .setting-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .setting-item select {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #1e293b;
+      cursor: pointer;
+    }
+
+    .actions-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1.5px solid transparent;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary { background: #4f46e5; color: #fff; }
+    .btn-primary:hover { background: #4338ca; }
+
+    .btn-success { background: #059669; color: #fff; }
+    .btn-success:hover { background: #047857; }
+
+    .btn-outline { background: #fff; color: #334155; border-color: #cbd5e1; }
+    .btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+
+    .btn-dark { background: #1e293b; color: #fff; }
+    .btn-dark:hover { background: #0f172a; }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+
+    .btn-eng { background: var(--eng-bg-soft); color: var(--eng-primary-dark); border-color: var(--eng-border); }
+    .btn-eng:hover { background: #e0e7ff; }
+
+    .btn-chi { background: var(--chi-bg-soft); color: var(--chi-primary-dark); border-color: var(--chi-border); }
+    .btn-chi:hover { background: #d1fae5; }
+
+    .btn-amber { background: var(--amber-bg-soft); color: #92400e; border-color: var(--amber-border); }
+    .btn-amber:hover { background: #fef3c7; }
+
+    .print-opt-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #f1f5f9;
+    }
+
+    /* =========================================================================
+       3. 成績提示橫幅與主要內容區
+       ========================================================================= */
+    .container {
+      max-width: 960px;
+      margin: 20px auto 0 auto;
+      padding: 0 16px;
+    }
+
+    .score-banner {
+      display: none;
+      margin-bottom: 18px;
+      padding: 16px 20px;
+      border-radius: var(--radius-lg);
+      border: 2px solid;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .score-banner.show { display: flex; flex-wrap: wrap; }
+    .score-banner.great { background: #ecfdf5; border-color: #34d399; color: #065f46; }
+    .score-banner.good { background: #fffbeb; border-color: #fbbf24; color: #92400e; }
+    .score-banner.keep { background: #fef2f2; border-color: #f87171; color: #991b1b; }
+
+    .section-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 26px 0 16px 0;
+    }
+
+    .section-badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-eng { background: var(--eng-primary); color: #fff; }
+    .badge-chi { background: var(--chi-primary); color: #fff; }
+
+    .section-line {
+      flex: 1;
+      height: 2px;
+      background: var(--border-light);
+    }
+
+    /* 題目卡片 */
+    .card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .card.eng-card { border-top: 4px solid var(--eng-primary); }
+    .card.chi-card { border-top: 4px solid var(--chi-primary); }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .card-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-tag {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .tag-eng { background: var(--eng-bg-soft); color: var(--eng-primary-dark); }
+    .tag-chi { background: var(--chi-bg-soft); color: var(--chi-primary-dark); }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    /* =========================================================================
+       4. 英文題型專用樣式
+       ========================================================================= */
+    .prompt-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .speak-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+
+    .speak-text {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .fav-box {
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--eng-bg-soft);
+      border: 1.5px solid var(--eng-border);
+    }
+
+    .fav-prompt {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--eng-primary-dark);
+      margin: 0 0 10px 0;
+    }
+
+    /* 家長自評標籤 */
+    .check-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .toggle-badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-badge.checked {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #166534;
+    }
+
+    /* 聽力播放器與原文 */
+    .audio-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--eng-bg-soft);
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+    }
+
+    .passage-box-eng {
+      padding: 16px 18px;
+      background: #f8fafc;
+      border: 1.5px dashed #94a3b8;
+      border-radius: var(--radius-md);
+      font-size: 1.18rem;
+      line-height: 1.8;
+      color: #0f172a;
+      margin-bottom: 14px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Missing Words 互動填充 */
+    .word-bank {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--eng-bg-soft);
+      border: 1.5px solid var(--eng-border);
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+    }
+
+    .word-pill {
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 2px solid var(--eng-primary);
+      color: var(--eng-primary-dark);
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(79, 70, 229, 0.12);
+      transition: all 0.15s ease;
+    }
+
+    .word-pill:hover:not(.used) {
+      background: var(--eng-primary);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    .word-pill.used {
+      opacity: 0.35;
+      border-style: dashed;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .cloze-passage {
+      font-size: 1.28rem;
+      line-height: 2.2;
+      color: #0f172a;
+      padding: 16px 18px;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: var(--radius-md);
+    }
+
+    .blank-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 78px;
+      height: 36px;
+      padding: 0 10px;
+      margin: 0 4px;
+      border-bottom: 3px solid var(--eng-primary);
+      border-radius: 6px 6px 0 0;
+      background: #f1f5f9;
+      font-weight: 800;
+      color: var(--eng-primary-dark);
+      cursor: pointer;
+      vertical-align: middle;
+      transition: all 0.15s ease;
+    }
+
+    .blank-slot.selected {
+      background: #e0e7ff;
+      outline: 2.5px solid var(--eng-primary);
+      outline-offset: 1px;
+    }
+
+    .blank-slot.correct {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .blank-slot.wrong {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+
+    .correction-hint {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ok-text);
+      margin-left: 4px;
+    }
+
+    /* MCQ 選項按鈕 */
+    .mcq-item {
+      padding: 14px 16px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+      background: #fcfcfd;
+    }
+
+    .mcq-q {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0 0 10px 0;
+    }
+
+    .mcq-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .mcq-opt-btn {
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mcq-opt-btn:hover {
+      border-color: var(--eng-primary);
+      background: var(--eng-bg-soft);
+    }
+
+    .mcq-opt-btn.selected {
+      border-color: var(--eng-primary);
+      background: var(--eng-primary);
+      color: #fff;
+    }
+
+    .mcq-opt-btn.correct {
+      border-color: var(--ok-border) !important;
+      background: var(--ok-bg) !important;
+      color: var(--ok-text) !important;
+    }
+
+    .mcq-opt-btn.wrong {
+      border-color: var(--err-border) !important;
+      background: var(--err-bg) !important;
+      color: var(--err-text) !important;
+    }
+
+    /* =========================================================================
+       5. 中文題型專用樣式 (特大清晰字體適合 5-6 歲小朋友閱讀)
+       ========================================================================= */
+    .chi-passage-card {
+      border: 1.5px solid var(--chi-border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      background: #ffffff;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .chi-passage-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chi-passage-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--chi-primary);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .chi-passage-text {
+      font-size: 1.45rem; /* ~23px，方便小朋友流暢朗讀 */
+      line-height: 1.95;
+      color: #0f172a;
+      background: #f8fafc;
+      padding: 16px 20px;
+      border-radius: var(--radius-md);
+      border-left: 5px solid var(--chi-primary);
+      margin-bottom: 14px;
+      letter-spacing: 0.04em;
+    }
+
+    .chi-qa-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .chi-qa-item {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+
+    .chi-qa-q {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 認讀詞語 10 個 (網格模式 & 閃卡模式) */
+    .vocab-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      background: var(--amber-bg-soft);
+      border: 1.5px solid var(--amber-border);
+      border-radius: var(--radius-md);
+    }
+
+    .vocab-progress {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #92400e;
+    }
+
+    .vocab-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      gap: 12px;
+    }
+
+    .vocab-card {
+      border: 2px solid #e2e8f0;
+      border-radius: var(--radius-md);
+      padding: 16px 12px 12px 12px;
+      background: #fff;
+      text-align: center;
+      transition: all 0.15s ease;
+      position: relative;
+    }
+
+    .vocab-card.status-ok {
+      border-color: var(--ok-border);
+      background: #f0fdf4;
+    }
+
+    .vocab-card.status-wrong {
+      border-color: var(--err-border);
+      background: #fef2f2;
+    }
+
+    .vocab-num {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+
+    .vocab-word {
+      font-size: 2rem;
+      font-weight: 900;
+      color: #0f172a;
+      margin: 10px 0 12px 0;
+      letter-spacing: 0.08em;
+    }
+
+    .vocab-actions {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .vocab-btn {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .vocab-btn.active-ok { background: #22c55e; color: #fff; border-color: #16a34a; }
+    .vocab-btn.active-wrong { background: #ef4444; color: #fff; border-color: #dc2626; }
+
+    /* 閃卡模式 */
+    .flashcard-stage {
+      text-align: center;
+      padding: 28px 20px;
+      border: 2px solid var(--amber-border);
+      border-radius: var(--radius-lg);
+      background: #fffdf7;
+    }
+
+    .flashcard-progress-bar {
+      width: 100%;
+      max-width: 420px;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      margin: 0 auto 14px auto;
+      overflow: hidden;
+    }
+
+    .flashcard-progress-fill {
+      height: 100%;
+      background: var(--chi-primary);
+      transition: width 0.25s ease;
+    }
+
+    .flashcard-word {
+      font-size: 4rem;
+      font-weight: 900;
+      color: #0f172a;
+      margin: 18px 0 24px 0;
+      letter-spacing: 0.12em;
+    }
+
+    /* 參考答案與老師指引區塊 */
+    .guide-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      border-left: 4px solid #6366f1;
+      font-size: 0.9rem;
+      color: #334155;
+    }
+
+    .guide-box.chi-guide {
+      background: #fffbeb;
+      border-left-color: #d97706;
+      color: #78350f;
+    }
+
+    /* 列印專用頁首 */
+    .print-header {
+      display: none;
+    }
+
+    /* =========================================================================
+       6. A4 列印專用樣式 (@media print)
+       ========================================================================= */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm 14mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        font-size: 11pt;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-header {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: flex-end;
+        border-bottom: 2px solid #000;
+        padding-bottom: 8px;
+        margin-bottom: 14px;
+      }
+
+      .container {
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .card {
+        box-shadow: none !important;
+        border: 1.5px solid #cbd5e1 !important;
+        padding: 14px 16px !important;
+        margin-bottom: 12px !important;
+      }
+
+      .chi-passage-text {
+        font-size: 15pt !important;
+        line-height: 1.8 !important;
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        border-left: 4px solid #334155 !important;
+      }
+
+      /* 強制列印時顯示十詞一覽表，隱藏閃卡舞台 */
+      #vocabGridWrap {
+        display: block !important;
+      }
+      #vocabFlashWrap {
+        display: none !important;
+      }
+
+      .vocab-grid {
+        grid-template-columns: repeat(5, 1fr) !important;
+        gap: 8px !important;
+      }
+
+      .vocab-word {
+        font-size: 18pt !important;
+        margin: 6px 0 !important;
+      }
+
+      /* 列印時若未勾選包含答案，強制隱藏所有指引與答案 */
+      body:not(.print-with-answers) .guide-box,
+      body:not(.print-with-answers) .correction-hint,
+      body:not(.print-with-answers) .mcq-explain {
+        display: none !important;
+      }
+
+      /* 若勾選包含答案，強制顯示所有指引與答案 */
+      body.print-with-answers .guide-box {
+        display: block !important;
+      }
+
+      /* 列印時空白填空改為乾淨底線 */
+      .blank-slot {
+        background: transparent !important;
+        outline: none !important;
+        border-bottom: 1.5px solid #000 !important;
+        color: transparent !important;
+      }
+      body.print-with-answers .blank-slot {
+        color: #000 !important;
+      }
+
+      .mcq-opt-btn {
+        border: 1px solid #64748b !important;
+        background: #fff !important;
+        color: #000 !important;
+      }
+    }
+
+    /* 手機 / 平板微調 */
+    @media (max-width: 640px) {
+      .flashcard-word { font-size: 3rem; }
+      .chi-passage-text { font-size: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================================
+       頂部控制列 (列印時隱藏)
+       ========================================================================= -->
+  <header class="control-bar no-print">
+    <div class="control-inner">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">🎓</div>
+          <div>
+            <h1>小一面試中英文自動出題與模擬器</h1>
+            <p>香港小一面試實戰・英語聽說填充・中文三篇閱讀與十詞閃卡</p>
+          </div>
+        </div>
+
+        <!-- 科目篩選分頁 -->
+        <div class="subject-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-filter="all" onclick="setSubjectFilter('all')">中英完整模擬</button>
+          <button type="button" class="tab-btn" data-filter="eng" onclick="setSubjectFilter('eng')">只練英文 (English)</button>
+          <button type="button" class="tab-btn" data-filter="chi" onclick="setSubjectFilter('chi')">只練中文 (中文)</button>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="settings-group">
+          <label class="setting-item">
+            中文閱讀篇數：
+            <select id="chiPassageCount" onchange="regenerateChinesePassages()">
+              <option value="1">1 篇</option>
+              <option value="2">2 篇</option>
+              <option value="3" selected>3 篇實戰</option>
+            </select>
+          </label>
+          <label class="setting-item">
+            認讀詞語難度：
+            <select id="vocabDifficulty" onchange="regenerateVocabOnly()">
+              <option value="basic">基礎</option>
+              <option value="standard" selected>標準實戰</option>
+              <option value="advanced">進階挑戰</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="actions-group">
+          <button type="button" class="btn btn-primary" onclick="generateAll()">🎲 重新出題</button>
+          <button type="button" class="btn btn-success" onclick="gradeInteractive()">✅ 核對互動題</button>
+          <button type="button" id="toggleGuideBtn" class="btn btn-outline" onclick="toggleGlobalGuides()">👁️ 顯示老師指引與答案</button>
+          <button type="button" class="btn btn-dark" onclick="printWorksheet()">🖨️ 列印 A4 練習卷</button>
+          <label class="print-opt-label">
+            <input type="checkbox" id="printIncludeAnswers" onchange="syncPrintAnswerClass()" />
+            列印時包含參考答案
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       主要練習卷區域
+       ========================================================================= -->
+  <main class="container">
+    <!-- 列印專用頁首 -->
+    <div class="print-header">
+      <div>
+        <div style="font-size:16pt; font-weight:900;">小一面試中英文模擬練習卷</div>
+        <div style="font-size:9pt; color:#475569;">Hong Kong P1 Interview Practice Worksheet</div>
+      </div>
+      <div style="font-size:10.5pt; font-weight:700;">
+        姓名：________________　日期：____________
+      </div>
+    </div>
+
+    <!-- 互動題成績橫幅 -->
+    <div id="scoreBanner" class="score-banner no-print">
+      <div>
+        <div id="scoreTitle" style="font-size:1.1rem; font-weight:800;"></div>
+        <div id="scoreDesc" style="font-size:0.88rem; margin-top:2px;"></div>
+      </div>
+      <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('scoreBanner').classList.remove('show')">關閉</button>
+    </div>
+
+    <!-- =======================================================================
+         PART A: ENGLISH SECTION (英文面試模擬)
+         ======================================================================= -->
+    <div id="englishSection">
+      <div class="section-divider">
+        <span class="section-badge badge-eng">PART A · 英文面試模擬 (English)</span>
+        <div class="section-line"></div>
+      </div>
+
+      <!-- Eng 1: Warm-up & Favourite Thing -->
+      <section class="card eng-card" id="eng1Card"></section>
+
+      <!-- Eng 2: Listening Comprehension -->
+      <section class="card eng-card" id="eng2Card"></section>
+
+      <!-- Eng 3: Missing Words with Word Bank -->
+      <section class="card eng-card" id="eng3Card"></section>
+
+      <!-- Eng 4: Vocabulary & Common Sense Cloze MCQ -->
+      <section class="card eng-card" id="eng4Card"></section>
+    </div>
+
+    <!-- =======================================================================
+         PART B: CHINESE SECTION (中文面試模擬)
+         ======================================================================= -->
+    <div id="chineseSection">
+      <div class="section-divider">
+        <span class="section-badge badge-chi">PART B · 中文面試模擬 (繁體中文)</span>
+        <div class="section-line"></div>
+      </div>
+
+      <!-- 中 1: 自我介紹與家庭／爸爸媽媽問題 -->
+      <section class="card chi-card" id="chi1Card"></section>
+
+      <!-- 中 2: 中文朗讀文章與口頭問答 (支援 1/2/3 篇) -->
+      <section class="card chi-card" id="chi2Card"></section>
+
+      <!-- 中 3: 認讀詞語 10 個 (網格 / 閃卡雙模式) -->
+      <section class="card chi-card" id="chi3Card"></section>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 內建豐富題庫 (全部原創並貼合香港小一面試實戰難度)
+    // =========================================================================
+
+    const ENG_FOLLOWUPS = [
+      "Which kindergarten do you go to?",
+      "Who lives with you at home?",
+      "What colour do you like best?",
+      "How do you come to school today?",
+      "Do you have any brothers or sisters?",
+      "What do you like to eat for breakfast?"
+    ];
+
+    const ENG_FAV_TOPICS = [
+      { topic: "toy", zh: "玩具", ex: "Lego / teddy bear", adj: "colourful and fun", why: "I can play with it every day" },
+      { topic: "food", zh: "食物", ex: "spaghetti / sushi", adj: "yummy and warm", why: "my mum cooks it for me" },
+      { topic: "animal", zh: "動物", ex: "panda / puppy", adj: "cute and fluffy", why: "it looks very friendly" },
+      { topic: "storybook", zh: "故事書", ex: "The Very Hungry Caterpillar", adj: "interesting and colourful", why: "I love reading it before bed" },
+      { topic: "cartoon", zh: "卡通片", ex: "Peppa Pig / Paw Patrol", adj: "funny and exciting", why: "the characters help each other" },
+      { topic: "fruit", zh: "水果", ex: "strawberry / mango", adj: "sweet and juicy", why: "it is healthy and delicious" },
+      { topic: "place to visit", zh: "想去的地方", ex: "the park / Ocean Park", adj: "big and fun", why: "I can play with my family there" },
+      { topic: "game", zh: "遊戲", ex: "hide-and-seek / Lego", adj: "exciting", why: "I can play it with my friends" }
+    ];
+
+    // 8 篇英文聽力短文 (4-5 句簡單 K3/P1 英文)
+    const ENG_LISTENING_BANK = [
+      {
+        title: "Tom's Little Puppy",
+        text: "Tom has a little brown puppy. Its name is Lucky. Every Sunday, Tom takes Lucky to the park. Lucky likes to run after a yellow ball. Tom is very happy to play with Lucky.",
+        questions: [
+          { q: "What colour is Tom's puppy?", options: ["Brown", "Black", "White"], ans: 0 },
+          { q: "Where does Tom take Lucky every Sunday?", options: ["To the zoo", "To the park", "To school"], ans: 1 },
+          { q: "What does Lucky like to run after?", options: ["A red car", "A yellow ball", "A blue bird"], ans: 1 }
+        ]
+      },
+      {
+        title: "Lily at the Park",
+        text: "Today is a sunny day. Lily goes to the park with her mum. She sees three pink butterflies near the flowers. Lily eats an apple on the bench. She has a wonderful morning.",
+        questions: [
+          { q: "Who goes to the park with Lily?", options: ["Her dad", "Her mum", "Her brother"], ans: 1 },
+          { q: "How many butterflies does Lily see?", options: ["Two", "Three", "Five"], ans: 1 },
+          { q: "What does Lily eat on the bench?", options: ["A banana", "A cake", "An apple"], ans: 2 }
+        ]
+      },
+      {
+        title: "Sam's Birthday Cake",
+        text: "Today is Sam's sixth birthday. His dad buys a big chocolate cake. There are six candles on the cake. Sam makes a wish and blows out the candles. All his friends sing a birthday song.",
+        questions: [
+          { q: "How old is Sam today?", options: ["Five", "Six", "Seven"], ans: 1 },
+          { q: "What flavour is the birthday cake?", options: ["Chocolate", "Strawberry", "Mango"], ans: 0 },
+          { q: "Who buys the birthday cake?", options: ["His mum", "His grandma", "His dad"], ans: 2 }
+        ]
+      },
+      {
+        title: "Mia at the Zoo",
+        text: "Mia visits the zoo with her class. First, she sees a tall giraffe eating green leaves. Then, she watches two monkeys climbing a tree. Mia likes the monkeys best because they are funny.",
+        questions: [
+          { q: "Who does Mia visit the zoo with?", options: ["Her class", "Her sister", "Her uncle"], ans: 0 },
+          { q: "What is the giraffe eating?", options: ["Apples", "Green leaves", "Bread"], ans: 1 },
+          { q: "Why does Mia like the monkeys best?", options: ["They are big", "They are fast", "They are funny"], ans: 2 }
+        ]
+      },
+      {
+        title: "Ben's Rainy Day",
+        text: "It is raining outside today. Ben cannot go to the playground. He stays at home with his little sister. They draw pictures of dinosaurs and rainbows. Ben feels happy even on a rainy day.",
+        questions: [
+          { q: "What is the weather like today?", options: ["Sunny", "Rainy", "Windy"], ans: 1 },
+          { q: "Where does Ben stay?", options: ["At home", "At the park", "In the shop"], ans: 0 },
+          { q: "What do Ben and his sister draw?", options: ["Cars and boats", "Cats and dogs", "Dinosaurs and rainbows"], ans: 2 }
+        ]
+      },
+      {
+        title: "Emma's Red Bicycle",
+        text: "Emma has a new red bicycle. She wears her blue helmet to stay safe. Her dad helps her ride in the garden. Emma rides slowly and carefully. She is very proud of herself.",
+        questions: [
+          { q: "What colour is Emma's bicycle?", options: ["Blue", "Red", "Yellow"], ans: 1 },
+          { q: "What does Emma wear to stay safe?", options: ["A blue helmet", "A red hat", "White shoes"], ans: 0 },
+          { q: "Who helps Emma ride the bicycle?", options: ["Her mum", "Her dad", "Her teacher"], ans: 1 }
+        ]
+      },
+      {
+        title: "Leo's Picnic",
+        text: "Leo and his family have a picnic on the grass. Mum brings sandwiches and orange juice. Leo shares his sweet grapes with his sister. After lunch, they fly a kite in the sky.",
+        questions: [
+          { q: "What does Mum bring for the picnic?", options: ["Noodles and tea", "Sandwiches and orange juice", "Rice and milk"], ans: 1 },
+          { q: "What fruit does Leo share with his sister?", options: ["Grapes", "Oranges", "Bananas"], ans: 0 },
+          { q: "What do they do after lunch?", options: ["Swim", "Read books", "Fly a kite"], ans: 2 }
+        ]
+      },
+      {
+        title: "Chloe's Garden",
+        text: "Chloe plants a small seed in a pot. She puts the pot near the window. Every morning, she waters the plant with a green watering can. Soon, a pretty yellow flower grows!",
+        questions: [
+          { q: "Where does Chloe put the pot?", options: ["Under the bed", "Near the window", "In the kitchen"], ans: 1 },
+          { q: "When does Chloe water the plant?", options: ["Every morning", "Every night", "Every Sunday"], ans: 0 },
+          { q: "What colour is the flower?", options: ["Pink", "Blue", "Yellow"], ans: 2 }
+        ]
+      }
+    ];
+
+    // 10 篇英文短文選詞填充 (Missing Words with Word Bank)
+    const ENG_CLOZE_BANK = [
+      {
+        segments: ["Mary is ", " girl. ", " is 6 years old. She ", " a student."],
+        answers: ["a", "She", "is"]
+      },
+      {
+        segments: ["Peter ", " a tall boy. ", " has a red bag. His bag is ", " the chair."],
+        answers: ["is", "He", "on"]
+      },
+      {
+        segments: ["I ", " Amy. I ", " a cute cat. ", " likes to drink milk."],
+        answers: ["am", "have", "It"]
+      },
+      {
+        segments: ["Tom and Ben ", " good friends. ", " go to school ", " bus."],
+        answers: ["are", "They", "by"]
+      },
+      {
+        segments: ["Look! That is ", " elephant. ", " has a long nose ", " big ears."],
+        answers: ["an", "It", "and"]
+      },
+      {
+        segments: ["This is my mum. ", " is kind. She ", " yummy cakes ", " the kitchen."],
+        answers: ["She", "makes", "in"]
+      },
+      {
+        segments: ["We ", " in the park. ", " sun is bright. We ", " happy today."],
+        answers: ["play", "The", "are"]
+      },
+      {
+        segments: ["My dog is sleeping ", " the table. ", " is tired. I ", " my dog."],
+        answers: ["under", "It", "love"]
+      },
+      {
+        segments: ["Sam ", " two sisters. ", " are very nice. They ", " storybooks together."],
+        answers: ["has", "They", "read"]
+      },
+      {
+        segments: ["I see ", " bird in the sky. ", " can fly high. It ", " singing a song."],
+        answers: ["a", "It", "is"]
+      }
+    ];
+
+    // 24 題英文常識與詞彙選擇題 (包含用戶真實面試題 The tree is from the ____.)
+    const ENG_MCQ_BANK = [
+      { q: "The tree is from the ____.", opts: ["ground", "sky", "ocean"], ans: 0, exp: "樹是從泥土/地面 (ground) 長出來的。" },
+      { q: "Fish swim in the ____.", opts: ["forest", "water", "sky"], ans: 1, exp: "魚兒在水裡 (water) 游泳。" },
+      { q: "Birds fly in the ____.", opts: ["sky", "ocean", "ground"], ans: 0, exp: "小鳥在天空 (sky) 飛翔。" },
+      { q: "We use an umbrella when it is ____.", opts: ["sunny", "rainy", "windy"], ans: 1, exp: "下雨 (rainy) 時我們會用雨傘。" },
+      { q: "We see the moon and stars at ____.", opts: ["morning", "afternoon", "night"], ans: 2, exp: "我們在晚上 (night) 看到月亮和星星。" },
+      { q: "We brush our teeth with a ____.", opts: ["spoon", "toothbrush", "pencil"], ans: 1, exp: "我們用牙刷 (toothbrush) 刷牙。" },
+      { q: "A ____ has a very long neck.", opts: ["giraffe", "penguin", "frog"], ans: 0, exp: "長頸鹿 (giraffe) 有很長的脖子。" },
+      { q: "We go to the ____ to borrow books.", opts: ["hospital", "library", "kitchen"], ans: 1, exp: "我們去圖書館 (library) 借書。" },
+      { q: "Doctors and nurses work in a ____.", opts: ["park", "zoo", "hospital"], ans: 2, exp: "醫生和護士在醫院 (hospital) 工作。" },
+      { q: "Ice cream is very ____.", opts: ["cold", "hot", "spicy"], ans: 0, exp: "雪糕是冰冷的 (cold)。" },
+      { q: "We wear a thick coat in ____.", opts: ["summer", "winter", "spring"], ans: 1, exp: "冬天 (winter) 天氣冷，我們會穿厚外套。" },
+      { q: "We smell flowers with our ____.", opts: ["ears", "eyes", "nose"], ans: 2, exp: "我們用鼻子 (nose) 聞花香。" },
+      { q: "We listen to music with our ____.", opts: ["ears", "mouth", "hands"], ans: 0, exp: "我們用耳朵 (ears) 聽音樂。" },
+      { q: "A fireman drives a ____.", opts: ["school bus", "fire engine", "bicycle"], ans: 1, exp: "消防員駕駛消防車 (fire engine)。" },
+      { q: "Bananas are ____.", opts: ["blue", "yellow", "purple"], ans: 1, exp: "香蕉是黃色的 (yellow)。" },
+      { q: "We sleep on a ____.", opts: ["bed", "table", "chair"], ans: 0, exp: "我們在床 (bed) 上睡覺。" },
+      { q: "A cow gives us ____.", opts: ["juice", "milk", "soup"], ans: 1, exp: "乳牛給我們牛奶 (milk)。" },
+      { q: "We eat soup with a ____.", opts: ["fork", "knife", "spoon"], ans: 2, exp: "我們用湯匙 (spoon) 喝湯。" },
+      { q: "Boats sail on the ____.", opts: ["road", "sea", "mountain"], ans: 1, exp: "船在海上 (sea) 航行。" },
+      { q: "When the traffic light is red, we must ____.", opts: ["stop", "run", "jump"], ans: 0, exp: "紅燈時我們必須停下 (stop)。" },
+      { q: "Apples grow on ____.", opts: ["trees", "clouds", "rocks"], ans: 0, exp: "蘋果長在樹上 (trees)。" },
+      { q: "A rabbit likes to eat ____.", opts: ["fish", "carrots", "bones"], ans: 1, exp: "小兔喜歡吃紅蘿蔔 (carrots)。" },
+      { q: "We write on paper with a ____.", opts: ["pencil", "cup", "towel"], ans: 0, exp: "我們用鉛筆 (pencil) 在紙上寫字。" },
+      { q: "Planes fly high in the ____.", opts: ["river", "sky", "garden"], ans: 1, exp: "飛機在高空 (sky) 飛行。" }
+    ];
+
+    // 14 題香港小一面試「爸爸媽媽與家庭」個人問題
+    const CHI_FAMILY_QUESTIONS = [
+      "爸爸媽媽放假通常會帶你去邊度玩呀？",
+      "平時喺屋企邊個煮飯？佢最叻煮咩餸畀你食？",
+      "爸爸同媽媽平時返工做咩㗎？你知唔知佢哋辛唔辛苦？",
+      "你最鍾意同爸爸或者媽媽一齊做咩事呀？",
+      "如果爸爸媽媽放工返到屋企好攰，你會點做？",
+      "平時邊個陪你睇圖書或者溫習多啲呀？",
+      "爸爸媽媽最近有冇讚過你？點解讚你呀？",
+      "如果你唔小心整爛咗屋企嘅嘢，你會點同爸爸媽媽講？",
+      "爸爸媽媽生日嘅時候，你想送咩禮物畀佢哋？",
+      "你覺得爸爸同媽媽有咩唔同呀？",
+      "屋企有咩規則係爸爸媽媽叫你一定要遵守嘅？",
+      "你平時會點樣幫爸爸媽媽做家務？",
+      "如果你喺公園同爸爸媽媽走散咗，你會點做？",
+      "夜晚瞓覺之前，爸爸媽媽通常會同你做咩呀？"
+    ];
+
+    // 12 篇原創繁體中文朗讀短文 (65-110 字，每篇附 3 條口頭問答)
+    const CHI_PASSAGES_BANK = [
+      {
+        title: "聰明的烏鴉",
+        text: "天氣十分炎熱，一隻口渴的烏鴉到處找水喝。牠在樹下發現一個水瓶，但瓶裡的水很少，瓶口又小，牠喝不到。烏鴉想了想，便把旁邊的小石子一顆一顆放進瓶裡。水面慢慢升高了，烏鴉終於喝到清涼的水，開心地飛走了。",
+        qa: [
+          { type: "細節題", q: "烏鴉為甚麼一開始喝不到瓶裡的水？", a: "因為瓶裡的水很少，而且瓶口很小。" },
+          { type: "原因題", q: "烏鴉用了甚麼方法讓水面升高？", a: "牠把小石子一顆一顆放進水瓶裡。" },
+          { type: "思考題", q: "你覺得這隻烏鴉是怎樣的？如果遇到困難，你會怎樣做？", a: "牠很聰明、不放棄。遇到困難時要冷靜動腦筋想辦法。" }
+        ]
+      },
+      {
+        title: "小刺蝟的蘋果",
+        text: "秋天到了，小刺蝟在森林裡撿到三個又紅又甜的大蘋果。回家的路上，牠遇見肚子餓的小松鼠，便送了一個給牠。接著又遇見小兔子，小刺蝟也分了一個給牠。雖然自己只剩下一個蘋果，但小刺蝟覺得心裡暖暖的。",
+        qa: [
+          { type: "細節題", q: "小刺蝟在森林裡一共撿到幾個蘋果？", a: "三個大蘋果。" },
+          { type: "原因題", q: "小刺蝟把蘋果分給了哪兩隻小動物？", a: "小松鼠和小兔子。" },
+          { type: "思考題", q: "為甚麼小刺蝟只剩下一個蘋果，心裡卻覺得暖暖的？", a: "因為幫助別人、和朋友分享是一件很快樂的事。" }
+        ]
+      },
+      {
+        title: "沙漠裡的駱駝",
+        text: "沙漠裡陽光猛烈，很難找到水。駱駝背上有大大的駝峰，裡面儲存著能量，讓牠可以走很遠的路也不怕餓。駱駝還有長長的睫毛，當大風吹起沙子時，睫毛能保護牠的眼睛。大家都叫牠做「沙漠之舟」。",
+        qa: [
+          { type: "細節題", q: "大家叫駱駝做甚麼名字？", a: "「沙漠之舟」。" },
+          { type: "原因題", q: "駱駝長長的睫毛有甚麼用處？", a: "當大風吹起沙子時，可以保護牠的眼睛。" },
+          { type: "思考題", q: "如果你要去沙漠旅行，你會帶甚麼物品？為甚麼？", a: "例如帶水、太陽帽、太陽眼鏡，因為沙漠很熱又多沙。" }
+        ]
+      },
+      {
+        title: "不睡覺的貓頭鷹",
+        text: "夜晚到了，森林裡的小鳥都回到巢裡睡覺，只有貓頭鷹睜開大大的眼睛。牠在黑暗中也能看得非常清楚，而且飛起來幾乎沒有聲音。貓頭鷹整晚都在樹林裡捉田鼠，保護農夫的農作物，是大家的夜間小衛士。",
+        qa: [
+          { type: "細節題", q: "貓頭鷹在甚麼時候出來活動？", a: "在夜晚的時候。" },
+          { type: "原因題", q: "為甚麼大家說貓頭鷹是「夜間小衛士」？", a: "因為牠會在晚上捉田鼠，保護農夫的農作物。" },
+          { type: "思考題", q: "你還知道哪種動物喜歡在晚上活動嗎？", a: "例如蝙蝠、螢火蟲、老鼠等。" }
+        ]
+      },
+      {
+        title: "勇敢的小草",
+        text: "冬天過去了，寒冷的北風漸漸停了下來。石頭縫裡有一棵小小的新芽，努力地向上生長。雖然大雨曾打彎了牠的身體，但太陽一出來，小草又挺直腰板。牠每天吸收陽光和雨水，終於長成一片翠綠的草地。",
+        qa: [
+          { type: "細節題", q: "這棵小小的新芽長在甚麼地方？", a: "長在石頭縫裡。" },
+          { type: "原因題", q: "大雨打彎小草後，小草有放棄嗎？牠怎樣做？", a: "沒有放棄，太陽一出來牠就重新挺直腰板繼續生長。" },
+          { type: "思考題", q: "我們可以從這棵小草身上學到甚麼好品格？", a: "勇敢、堅強、不怕困難的精神。" }
+        ]
+      },
+      {
+        title: "小明收拾玩具",
+        text: "星期六下午，小明在客廳玩積木和小火車，把玩具鋪滿了一地。玩完後，媽媽提醒他快要吃晚飯了。小明立刻拿出玩具箱，先把積木放進大盒子，再把火車整齊地排好。客廳變得乾乾淨淨，媽媽稱讚他是個有責任心的好孩子。",
+        qa: [
+          { type: "細節題", q: "小明在客廳玩了哪兩種玩具？", a: "積木和小火車。" },
+          { type: "原因題", q: "為甚麼媽媽稱讚小明是個有責任心的好孩子？", a: "因為他玩完玩具後，懂得自己把玩具收拾整齊。" },
+          { type: "思考題", q: "你平時玩完玩具會怎樣處理？", a: "引導小朋友說出「自己收拾放回原位」。" }
+        ]
+      },
+      {
+        title: "雨中的紅雨傘",
+        text: "放學的時候，天空突然下起傾盆大雨。小美帶了紅色的雨傘，看見同學小文沒有帶傘，焦急地站在校門口。小美主動走過去說：「我們一起撐傘回家吧！」兩個人並肩走著，雖然肩膀濕了一點點，但心裡都很開心。",
+        qa: [
+          { type: "細節題", q: "放學時天氣發生了甚麼變化？", a: "天空突然下起傾盆大雨。" },
+          { type: "原因題", q: "為甚麼小文焦急地站在校門口？", a: "因為他沒有帶雨傘。" },
+          { type: "思考題", q: "如果你是小美，你會借傘還是和同學一起撐傘？為甚麼？", a: "開放題，重點觀察小朋友的同理心與表達清晰度。" }
+        ]
+      },
+      {
+        title: "小熊看牙醫",
+        text: "小熊非常喜歡吃糖果，而且晚上常常忘記刷牙。有一天，牠的牙齒痛得吃不下飯，只好請媽媽帶牠去看牙醫。牙醫叔叔溫柔地幫小熊補好蛀牙，並教牠每天早晚都要認真刷牙。從此以後，小熊少吃糖果，牙齒變得很健康。",
+        qa: [
+          { type: "細節題", q: "為甚麼小熊會牙齒痛？", a: "因為牠很喜歡吃糖果，晚上又常常忘記刷牙。" },
+          { type: "原因題", q: "牙醫叔叔教了小熊甚麼好習慣？", a: "每天早晚都要認真刷牙。" },
+          { type: "思考題", q: "除了刷牙，我們還可以怎樣保護牙齒？", a: "少吃甜食、吃完東西漱口、定期檢查牙齒。" }
+        ]
+      },
+      {
+        title: "圖書館的小秘密",
+        text: "星期日早上，爸爸帶樂樂去圖書館借書。一走進去，樂樂就放輕腳步，小聲說話，怕打擾正在看書的人。他在兒童區找到一本關於暴龍的圖書，看得津津有味。離開前，樂樂把沒借的書放回原位，才開心地回家。",
+        qa: [
+          { type: "細節題", q: "樂樂在圖書館找到一本關於甚麼的圖書？", a: "關於暴龍的圖書。" },
+          { type: "原因題", q: "為甚麼樂樂在圖書館要放輕腳步和小聲說話？", a: "因為怕打擾其他正在看書的人。" },
+          { type: "思考題", q: "在圖書館還有甚麼規則需要遵守？", a: "不可以吃東西、不可以奔跑、要愛護圖書等。" }
+        ]
+      },
+      {
+        title: "小鴨學游泳",
+        text: "池塘邊，鴨媽媽教小黃鴨學游泳。小黃鴨看著深深的水面，害怕得不敢下水。鴨媽媽輕輕鼓勵牠：「別怕，媽媽就在你身邊，試著把腳伸進水裡吧！」小黃鴨鼓起勇氣跳下水，用力划動小腳掌，竟然真的浮起來了！",
+        qa: [
+          { type: "細節題", q: "誰在池塘邊教小黃鴨游泳？", a: "鴨媽媽。" },
+          { type: "原因題", q: "小黃鴨一開始為甚麼不敢下水？", a: "因為牠看著深深的水面，覺得很害怕。" },
+          { type: "思考題", q: "你有沒有試過學一件新事物時覺得害怕？最後怎樣克服？", a: "鼓勵小朋友分享生活經驗（如踏單車、游泳、面試）。" }
+        ]
+      },
+      {
+        title: "誠實的打翻牛奶",
+        text: "吃早餐時，小杰不小心用手肘撞翻了桌上的牛奶，白色的牛奶流滿了餐桌。他本來很害怕被媽媽責備，但想起老師說過要做誠實的孩子，便立刻跑去向媽媽道歉，並拿抹布幫忙擦乾淨。媽媽摸摸他的頭，說勇於認錯很值得欣賞。",
+        qa: [
+          { type: "細節題", q: "小杰吃早餐時不小心發生了甚麼事？", a: "他用手肘撞翻了桌上的牛奶。" },
+          { type: "原因題", q: "小杰為甚麼沒有隱瞞，反而主動向媽媽道歉？", a: "因為他想起老師說過要做誠實的孩子。" },
+          { type: "思考題", q: "如果你不小心做錯事，你會怎樣做？", a: "主動承認錯誤、道歉並想辦法補救。" }
+        ]
+      },
+      {
+        title: "彩色的彩虹",
+        text: "夏日午後，剛下完一場陣雨，太陽公公就從雲層後面露出了笑臉。天空出現了一道彎彎的彩虹，有紅、橙、黃、綠、青、藍、紫七種顏色。小朋友們紛紛跑到陽台上看彩虹，覺得大自然真是太神奇了！",
+        qa: [
+          { type: "細節題", q: "彩虹是在甚麼時候出現的？", a: "下完一場陣雨，太陽出來之後。" },
+          { type: "原因題", q: "彩虹一共有幾種顏色？你能說出其中三種嗎？", a: "七種顏色（紅、橙、黃、綠、青、藍、紫）。" },
+          { type: "思考題", q: "你最喜歡彩虹裡的哪一種顏色？為甚麼？", a: "開放題，鼓勵小朋友用完整句子說出原因。" }
+        ]
+      }
+    ];
+
+    // 115+ 認讀詞語庫（明確收錄用戶提供的 烏鴉、刺蝟、駱駝、暴龍、小草、貓頭鷹、寒冷）
+    const VOCAB_BANK = {
+      basic: [
+        "太陽", "月亮", "星星", "小草", "花朵", "大樹", "蘋果", "香蕉", "西瓜",
+        "雨傘", "書包", "鉛筆", "眼鏡", "時鐘", "公園", "醫院", "學校", "巴士",
+        "火車", "飛機", "小狗", "小貓", "兔子", "蝴蝶", "魚兒", "開心", "生氣",
+        "傷心", "幫助", "分享", "刷牙", "洗臉", "睡覺", "跑步", "唱歌", "畫畫"
+      ],
+      standard: [
+        "烏鴉", "貓頭鷹", "松鼠", "孔雀", "海豚", "長頸鹿", "企鵝", "袋鼠", "恐龍",
+        "蜻蜓", "蜘蛛", "青蛙", "寒冷", "溫暖", "炎熱", "閃電", "彩虹", "微風",
+        "烏雲", "森林", "沙漠", "瀑布", "山洞", "葡萄", "草莓", "蘑菇", "蔬菜",
+        "圖書館", "超級市場", "消防車", "救護車", "直升機", "太空船", "聰明", "勇敢",
+        "誠實", "禮貌", "照顧", "慶祝", "驚訝", "緊張", "安靜", "熱鬧", "整齊", "乾淨", "勤力"
+      ],
+      advanced: [
+        "刺蝟", "駱駝", "暴龍", "劍龍", "北極熊", "鱷魚", "螳螂", "壁虎", "水母",
+        "海龜", "仙人掌", "向日葵", "蒲公英", "火山", "冰川", "地震", "颱風", "霧氣",
+        "博物館", "天文台", "郵政局", "斑馬線", "交通燈", "望遠鏡", "放大鏡", "聽診器",
+        "頑皮", "謙虛", "慷慨", "細心", "專注", "團結", "珍惜", "保護", "欣賞", "思考", "探索"
+      ]
+    };
+
+    // =========================================================================
+    // 2. 全域狀態管理
+    // =========================================================================
+    const state = {
+      subjectFilter: 'all', // 'all' | 'eng' | 'chi'
+      globalGuidesVisible: false,
+
+      // 英文狀態
+      eng1: { followup: '', fav: null },
+      eng2: { passage: null, speed: 0.75, showText: false, selectedOpts: {} },
+      eng3: { passage: null, bankWords: [], userFills: [], activeSlot: 0, graded: false },
+      eng4: { items: [], userSel: {}, graded: false },
+
+      // 中文狀態
+      chi1: { questions: [] },
+      chi2: { passages: [] },
+      chi3: {
+        words: [],          // 當前 10 個詞（或重練詞）
+        statuses: {},       // { word: 'ok' | 'wrong' }
+        mode: 'grid',       // 'grid' | 'flash'
+        flashIdx: 0
+      }
+    };
+
+    // =========================================================================
+    // 3. 工具函式與語音朗讀 (Web Speech API，安全降級不報錯)
+    // =========================================================================
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function pickRandom(arr, n) {
+      return shuffle(arr).slice(0, n);
+    }
+
+    function speakText(text, langPref, rate = 0.9) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = rate;
+        const voices = window.speechSynthesis.getVoices() || [];
+
+        if (langPref === 'en') {
+          utter.lang = 'en-GB';
+          const v = voices.find(v => v.lang.startsWith('en-GB')) || voices.find(v => v.lang.startsWith('en-US')) || voices.find(v => v.lang.startsWith('en'));
+          if (v) utter.voice = v;
+        } else {
+          utter.lang = 'zh-HK';
+          const v = voices.find(v => v.lang === 'zh-HK' || v.lang === 'yue-HK') || voices.find(v => v.lang.startsWith('zh-TW')) || voices.find(v => v.lang.startsWith('zh'));
+          if (v) utter.voice = v;
+        }
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        console.warn('TTS not available:', e);
+      }
+    }
+
+    function stopSpeech() {
+      try {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      } catch (e) {}
+    }
+
+    // 預載語音清單
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    // =========================================================================
+    // 4. 頂部控制功能
+    // =========================================================================
+    function setSubjectFilter(filter) {
+      state.subjectFilter = filter;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === filter);
+      });
+      document.getElementById('englishSection').classList.toggle('hidden', filter === 'chi');
+      document.getElementById('chineseSection').classList.toggle('hidden', filter === 'eng');
+    }
+
+    function toggleGlobalGuides() {
+      state.globalGuidesVisible = !state.globalGuidesVisible;
+      document.querySelectorAll('.guide-box').forEach(el => {
+        el.classList.toggle('hidden', !state.globalGuidesVisible);
+      });
+      const btn = document.getElementById('toggleGuideBtn');
+      btn.textContent = state.globalGuidesVisible ? '🙈 隱藏老師指引與答案' : '👁️ 顯示老師指引與答案';
+    }
+
+    function syncPrintAnswerClass() {
+      const checked = document.getElementById('printIncludeAnswers').checked;
+      document.body.classList.toggle('print-with-answers', checked);
+    }
+
+    function printWorksheet() {
+      stopSpeech();
+      syncPrintAnswerClass();
+      window.print();
+    }
+
+    // =========================================================================
+    // 5. 生成所有題目
+    // =========================================================================
+    function generateAll() {
+      stopSpeech();
+      document.getElementById('scoreBanner').classList.remove('show');
+      state.globalGuidesVisible = false;
+      document.getElementById('toggleGuideBtn').textContent = '👁️ 顯示老師指引與答案';
+
+      // Eng 1
+      state.eng1.followup = pickRandom(ENG_FOLLOWUPS, 1)[0];
+      state.eng1.fav = pickRandom(ENG_FAV_TOPICS, 1)[0];
+
+      // Eng 2
+      state.eng2.passage = pickRandom(ENG_LISTENING_BANK, 1)[0];
+      state.eng2.showText = false;
+      state.eng2.selectedOpts = {};
+
+      // Eng 3
+      const cloze = pickRandom(ENG_CLOZE_BANK, 1)[0];
+      state.eng3.passage = cloze;
+      state.eng3.bankWords = shuffle(cloze.answers.map((w, i) => ({ id: i, word: w, used: false })));
+      state.eng3.userFills = cloze.answers.map(() => null);
+      state.eng3.activeSlot = 0;
+      state.eng3.graded = false;
+
+      // Eng 4 (4 題不重複)
+      state.eng4.items = pickRandom(ENG_MCQ_BANK, 4);
+      state.eng4.userSel = {};
+      state.eng4.graded = false;
+
+      // Chi 1 (3 題爸爸媽媽與家庭問題)
+      state.chi1.questions = pickRandom(CHI_FAMILY_QUESTIONS, 3);
+
+      // Chi 2 (1/2/3 篇中文閱讀)
+      const count = Number(document.getElementById('chiPassageCount').value) || 3;
+      state.chi2.passages = pickRandom(CHI_PASSAGES_BANK, count);
+
+      // Chi 3 (10 個認讀詞語)
+      buildVocabSet();
+
+      renderAll();
+    }
+
+    function regenerateChinesePassages() {
+      const count = Number(document.getElementById('chiPassageCount').value) || 3;
+      state.chi2.passages = pickRandom(CHI_PASSAGES_BANK, count);
+      renderChi2();
+    }
+
+    function swapSingleChiPassage(idx) {
+      const usedTitles = new Set(state.chi2.passages.map(p => p.title));
+      const candidates = CHI_PASSAGES_BANK.filter(p => !usedTitles.has(p.title));
+      if (candidates.length > 0) {
+        state.chi2.passages[idx] = pickRandom(candidates, 1)[0];
+        renderChi2();
+      }
+    }
+
+    function buildVocabSet() {
+      const diff = document.getElementById('vocabDifficulty').value;
+      let selected = [];
+      if (diff === 'basic') {
+        selected = pickRandom(VOCAB_BANK.basic, 10);
+      } else if (diff === 'advanced') {
+        selected = pickRandom(VOCAB_BANK.advanced, 10);
+      } else {
+        // 標準實戰：2 基礎 + 6 標準 + 2 進階（貼合真實面試混合難度）
+        selected = shuffle([
+          ...pickRandom(VOCAB_BANK.basic, 2),
+          ...pickRandom(VOCAB_BANK.standard, 6),
+          ...pickRandom(VOCAB_BANK.advanced, 2)
+        ]);
+      }
+      state.chi3.words = selected;
+      state.chi3.statuses = {};
+      state.chi3.flashIdx = 0;
+    }
+
+    function regenerateVocabOnly() {
+      buildVocabSet();
+      renderChi3();
+    }
+
+    function renderAll() {
+      renderEng1();
+      renderEng2();
+      renderEng3();
+      renderEng4();
+      renderChi1();
+      renderChi2();
+      renderChi3();
+    }
+
+    // =========================================================================
+    // 6. 渲染英文四大部分 (Eng 1 - Eng 4)
+    // =========================================================================
+    function renderEng1() {
+      const { followup, fav } = state.eng1;
+      const favPrompt = `Please introduce your favourite ${fav.topic}.`;
+      document.getElementById('eng1Card').innerHTML = `
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="card-tag tag-eng">Eng 1</span>
+            <h2 class="card-title">基本英語對答與介紹最愛物品 (Warm-up &amp; Speaking)</h2>
+          </div>
+          <button type="button" class="btn btn-sm btn-eng no-print" onclick="toggleLocalGuide('eng1Guide')">💡 家長引導句式</button>
+        </div>
+
+        <div class="prompt-list eng-font">
+          <div class="speak-item">
+            <span class="speak-text">1. What's your name?</span>
+            <button type="button" class="btn btn-sm btn-eng no-print" onclick="speakText('What is your name?', 'en', 0.85)">🔊 朗讀題目</button>
+          </div>
+          <div class="speak-item">
+            <span class="speak-text">2. How old are you?</span>
+            <button type="button" class="btn btn-sm btn-eng no-print" onclick="speakText('How old are you?', 'en', 0.85)">🔊 朗讀題目</button>
+          </div>
+          <div class="speak-item">
+            <span class="speak-text">3. ${followup}</span>
+            <button type="button" class="btn btn-sm btn-eng no-print" onclick="speakText('${followup.replace(/'/g, "\\'")}', 'en', 0.85)">🔊 朗讀題目</button>
+          </div>
+        </div>
+
+        <div class="fav-box">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+            <p class="fav-prompt eng-font">🎤 ${favPrompt} <span style="font-size:0.9rem; font-weight:600; color:#4f46e5;">（最喜歡的${fav.zh}）</span></p>
+            <button type="button" class="btn btn-sm btn-primary no-print" onclick="speakText('${favPrompt}', 'en', 0.85)">🔊 朗讀題目</button>
+          </div>
+
+          <div class="check-badges no-print">
+            <span style="font-size:0.82rem; font-weight:700; color:#475569; align-self:center;">家長自評：</span>
+            <button type="button" class="toggle-badge" onclick="this.classList.toggle('checked')">✅ 完整句子</button>
+            <button type="button" class="toggle-badge" onclick="this.classList.toggle('checked')">✅ 聲線清晰</button>
+            <button type="button" class="toggle-badge" onclick="this.classList.toggle('checked')">✅ 眼神接觸</button>
+          </div>
+        </div>
+
+        <div id="eng1Guide" class="guide-box ${state.globalGuidesVisible ? '' : 'hidden'}">
+          <strong>💡 3-Sentence Template（家長引導 3 句模板）：</strong><br/>
+          1. <span class="eng-font">My favourite <b>${fav.topic}</b> is <b>${fav.ex}</b>.</span><br/>
+          2. <span class="eng-font">It is <b>${fav.adj}</b>.</span><br/>
+          3. <span class="eng-font">I like it because <b>${fav.why}</b>.</span>
+        </div>
+      `;
+    }
+
+    function renderEng2() {
+      const p = state.eng2.passage;
+      document.getElementById('eng2Card').innerHTML = `
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="card-tag tag-eng">Eng 2</span>
+            <h2 class="card-title">聽短文答問題 (Listening Comprehension)</h2>
+          </div>
+          <span class="eng-font" style="font-size:0.88rem; font-weight:700; color:#4f46e5;">Story: ${p.title}</span>
+        </div>
+
+        <div class="audio-bar no-print">
+          <button type="button" class="btn btn-sm btn-primary" onclick="speakText(state.eng2.passage.text, 'en', state.eng2.speed)">🔊 朗讀文章</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="stopSpeech()">⏹️ 停止</button>
+          <button type="button" class="btn btn-sm ${state.eng2.speed === 0.75 ? 'btn-eng' : 'btn-outline'}" onclick="setListeningSpeed(0.75)">🐢 慢速 0.75x</button>
+          <button type="button" class="btn btn-sm ${state.eng2.speed === 0.95 ? 'btn-eng' : 'btn-outline'}" onclick="setListeningSpeed(0.95)">🐇 正常 0.95x</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="toggleEng2Text()">${state.eng2.showText ? '🙈 隱藏原文' : '👁️ 顯示原文'}</button>
+        </div>
+
+        <div id="eng2TextBox" class="passage-box-eng eng-font ${state.eng2.showText ? '' : 'hidden'}">
+          ${p.text}
+        </div>
+        <div class="print-only" style="display:none;"></div>
+
+        <div class="eng-font">
+          ${p.questions.map((item, qIdx) => {
+            const chosen = state.eng2.selectedOpts[qIdx];
+            return `
+              <div class="mcq-item">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                  <p class="mcq-q" style="margin:0;">Q${qIdx + 1}. ${item.q}</p>
+                  <button type="button" class="btn btn-sm btn-eng no-print" onclick="speakText('${item.q.replace(/'/g, "\\'")}', 'en', 0.85)">🔊</button>
+                </div>
+                <div class="mcq-options">
+                  ${item.options.map((opt, oIdx) => {
+                    let cls = 'mcq-opt-btn';
+                    if (chosen === oIdx) {
+                      cls += (oIdx === item.ans) ? ' correct' : ' wrong';
+                    }
+                    return `<button type="button" class="${cls}" onclick="selectEng2Opt(${qIdx}, ${oIdx})">${opt}</button>`;
+                  }).join('')}
+                </div>
+                <div class="guide-box ${state.globalGuidesVisible ? '' : 'hidden'}">
+                  參考答案：<b>${item.options[item.ans]}</b>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function setListeningSpeed(spd) {
+      state.eng2.speed = spd;
+      renderEng2();
+    }
+
+    function toggleEng2Text() {
+      state.eng2.showText = !state.eng2.showText;
+      renderEng2();
+    }
+
+    function selectEng2Opt(qIdx, oIdx) {
+      state.eng2.selectedOpts[qIdx] = oIdx;
+      renderEng2();
+    }
+
+    function renderEng3() {
+      const { passage, bankWords, userFills, activeSlot, graded } = state.eng3;
+
+      let sentenceHtml = '';
+      passage.segments.forEach((seg, i) => {
+        sentenceHtml += seg;
+        if (i < passage.answers.length) {
+          const filledObj = userFills[i];
+          const val = filledObj ? filledObj.word : '';
+          let slotCls = 'blank-slot';
+          if (activeSlot === i && !graded) slotCls += ' selected';
+          let hintHtml = '';
+          if (graded) {
+            const isOk = val === passage.answers[i];
+            slotCls += isOk ? ' correct' : ' wrong';
+            if (!isOk) {
+              hintHtml = `<span class="correction-hint">(${passage.answers[i]})</span>`;
+            }
+          }
+          sentenceHtml += `<span class="${slotCls}" onclick="clickBlankSlot(${i})" title="點擊選取或清除">${val || '&nbsp;'}</span>${hintHtml}`;
+        }
+      });
+
+      document.getElementById('eng3Card').innerHTML = `
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="card-tag tag-eng">Eng 3</span>
+            <h2 class="card-title">英文短文選詞填充 (Missing Words with Word Bank)</h2>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline no-print" onclick="resetEng3()">↺ 重填</button>
+        </div>
+
+        <p style="margin:0 0 10px 0; font-size:0.9rem; color:#475569;">點擊下方字庫詞語填入空格；點擊已填好的空格可退回字庫。</p>
+
+        <div class="word-bank eng-font">
+          <span style="font-size:0.85rem; font-weight:800; color:#3730a3;">Word Bank:</span>
+          ${bankWords.map((item, idx) => `
+            <button type="button" class="word-pill ${item.used ? 'used' : ''}" ${item.used ? 'disabled' : ''} onclick="pickBankWord(${idx})">
+              ${item.word}
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="cloze-passage eng-font">
+          ${sentenceHtml}
+        </div>
+
+        <div class="guide-box ${state.globalGuidesVisible ? '' : 'hidden'}">
+          參考答案依序為：<b>${passage.answers.join(' , ')}</b>
+        </div>
+      `;
+    }
+
+    function clickBlankSlot(slotIdx) {
+      state.eng3.graded = false;
+      const existing = state.eng3.userFills[slotIdx];
+      if (existing) {
+        // 退回字庫
+        const bankItem = state.eng3.bankWords.find(b => b.id === existing.id);
+        if (bankItem) bankItem.used = false;
+        state.eng3.userFills[slotIdx] = null;
+      }
+      state.eng3.activeSlot = slotIdx;
+      renderEng3();
+    }
+
+    function pickBankWord(bankIdx) {
+      state.eng3.graded = false;
+      const bankItem = state.eng3.bankWords[bankIdx];
+      if (!bankItem || bankItem.used) return;
+
+      // 決定填入哪一格：優先填目前選取的空格，若已滿則找第一個空格
+      let target = state.eng3.activeSlot;
+      if (target === null || target === undefined || state.eng3.userFills[target] !== null) {
+        target = state.eng3.userFills.findIndex(f => f === null);
+      }
+      if (target === -1) return;
+
+      bankItem.used = true;
+      state.eng3.userFills[target] = { id: bankItem.id, word: bankItem.word };
+
+      // 自動跳到下一個空格
+      const nextEmpty = state.eng3.userFills.findIndex(f => f === null);
+      state.eng3.activeSlot = nextEmpty === -1 ? null : nextEmpty;
+      renderEng3();
+    }
+
+    function resetEng3() {
+      state.eng3.bankWords.forEach(b => b.used = false);
+      state.eng3.userFills = state.eng3.passage.answers.map(() => null);
+      state.eng3.activeSlot = 0;
+      state.eng3.graded = false;
+      renderEng3();
+    }
+
+    function renderEng4() {
+      const { items, userSel, graded } = state.eng4;
+      const letters = ['A', 'B', 'C'];
+      document.getElementById('eng4Card').innerHTML = `
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="card-tag tag-eng">Eng 4</span>
+            <h2 class="card-title">單句常識與詞彙選擇題 (Vocabulary &amp; Common Sense MCQ)</h2>
+          </div>
+        </div>
+
+        <div class="eng-font">
+          ${items.map((item, qIdx) => {
+            const sel = userSel[qIdx];
+            return `
+              <div class="mcq-item">
+                <p class="mcq-q">${qIdx + 1}. ${item.q}</p>
+                <div class="mcq-options">
+                  ${item.opts.map((opt, oIdx) => {
+                    let cls = 'mcq-opt-btn';
+                    if (graded) {
+                      if (oIdx === item.ans) cls += ' correct';
+                      else if (sel === oIdx) cls += ' wrong';
+                    } else if (sel === oIdx) {
+                      cls += ' selected';
+                    }
+                    return `<button type="button" class="${cls}" onclick="selectEng4Opt(${qIdx}, ${oIdx})">${letters[oIdx]}. ${opt}</button>`;
+                  }).join('')}
+                </div>
+                <div class="guide-box mcq-explain ${state.globalGuidesVisible || graded ? '' : 'hidden'}">
+                  答案：<b>${item.opts[item.ans]}</b> — ${item.exp}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function selectEng4Opt(qIdx, oIdx) {
+      state.eng4.graded = false;
+      state.eng4.userSel[qIdx] = oIdx;
+      renderEng4();
+    }
+
+    // =========================================================================
+    // 7. 互動題自動核對 (Eng 3 + Eng 4)
+    // =========================================================================
+    function gradeInteractive() {
+      state.eng3.graded = true;
+      state.eng4.graded = true;
+      renderEng3();
+      renderEng4();
+
+      // 計算得分
+      let total = state.eng3.passage.answers.length + state.eng4.items.length;
+      let correct = 0;
+
+      state.eng3.passage.answers.forEach((ans, i) => {
+        if (state.eng3.userFills[i] && state.eng3.userFills[i].word === ans) correct++;
+      });
+
+      state.eng4.items.forEach((item, i) => {
+        if (state.eng4.userSel[i] === item.ans) correct++;
+      });
+
+      const banner = document.getElementById('scoreBanner');
+      const title = document.getElementById('scoreTitle');
+      const desc = document.getElementById('scoreDesc');
+      banner.className = 'score-banner no-print show';
+
+      const ratio = correct / total;
+      if (ratio === 1) {
+        banner.classList.add('great');
+        title.textContent = `🏆 太棒了！英文互動題全對（${correct} / ${total}）`;
+        desc.textContent = '選詞填充與常識選擇全部答對，表現非常出色！';
+      } else if (ratio >= 0.6) {
+        banner.classList.add('good');
+        title.textContent = `🌟 做得不錯！答對 ${correct} / ${total} 題`;
+        desc.textContent = '綠色為答對，紅色已標示正確答案，可以再多練習一次喔！';
+      } else {
+        banner.classList.add('keep');
+        title.textContent = `💪 加油！目前答對 ${correct} / ${total} 題`;
+        desc.textContent = '可以和小朋友一起看看下方中文解釋，再按「重新出題」挑戰！';
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 8. 渲染中文三大部分 (中 1 - 中 3)
+    // =========================================================================
+    function renderChi1() {
+      const qs = state.chi1.questions;
+      document.getElementById('chi1Card').innerHTML = `
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="card-tag tag-chi">中 1</span>
+            <h2 class="card-title">個人自我介紹與家庭／爸爸媽媽問題</h2>
+          </div>
+          <button type="button" class="btn btn-sm btn-amber no-print" onclick="toggleLocalGuide('chi1Guide')">💡 自我介紹 3 步提示</button>
+        </div>
+
+        <div class="prompt-list">
+          <div class="speak-item">
+            <span class="speak-text">1. 小朋友，你幾多歲呀？</span>
+            <button type="button" class="btn btn-sm btn-chi no-print" onclick="speakText('小朋友，你幾多歲呀？', 'zh', 0.9)">🔊 廣東話朗讀</button>
+          </div>
+          <div class="speak-item">
+            <span class="speak-text">2. 請你介紹一下自己。</span>
+            <button type="button" class="btn btn-sm btn-chi no-print" onclick="speakText('請你介紹一下自己。', 'zh', 0.9)">🔊 廣東話朗讀</button>
+          </div>
+        </div>
+
+        <div id="chi1Guide" class="guide-box chi-guide ${state.globalGuidesVisible ? '' : 'hidden'}">
+          <strong>💡 自我介紹 3 步曲指引：</strong><br/>
+          ① <b>姓名與年齡</b>：「老師你好，我叫＿＿＿，今年＿＿歲。」<br/>
+          ② <b>幼稚園與性格</b>：「我喺＿＿幼稚園讀高班，我係一個開心又有禮貌嘅小朋友。」<br/>
+          ③ <b>興趣與專長</b>：「我平時最鍾意＿＿＿（例如睇圖書、畫畫、踩單車）。」
+        </div>
+
+        <h3 style="margin:16px 0 10px 0; font-size:0.98rem; color:#065f46;">👨‍👩‍👧 關於爸爸媽媽與家庭問題（隨機抽 3 題）：</h3>
+        <div class="prompt-list">
+          ${qs.map((q, i) => `
+            <div class="speak-item">
+              <span class="speak-text" style="font-size:1.05rem;">${i + 1}. ${q}</span>
+              <button type="button" class="btn btn-sm btn-chi no-print" onclick="speakText('${q.replace(/'/g, "\\'")}', 'zh', 0.9)">🔊 廣東話朗讀</button>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="check-badges no-print">
+          <span style="font-size:0.82rem; font-weight:700; color:#475569; align-self:center;">家長評估：</span>
+          <button type="button" class="toggle-badge" onclick="this.classList.toggle('checked')">😊 禮貌微笑</button>
+          <button type="button" class="toggle-badge" onclick="this.classList.toggle('checked')">🗣️ 完整句子</button>
+          <button type="button" class="toggle-badge" onclick="this.classList.toggle('checked')">🌟 內容豐富</button>
+        </div>
+      `;
+    }
+
+    function renderChi2() {
+      const passages = state.chi2.passages;
+      document.getElementById('chi2Card').innerHTML = `
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="card-tag tag-chi">中 2</span>
+            <h2 class="card-title">中文朗讀文章與口頭問答（目前共 ${passages.length} 篇）</h2>
+          </div>
+          <span style="font-size:0.82rem; color:#64748b;">小朋友先大聲朗讀，再由家長口頭提問</span>
+        </div>
+
+        ${passages.map((p, pIdx) => `
+          <div class="chi-passage-card">
+            <div class="chi-passage-head">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="chi-passage-badge">第 ${pIdx + 1} 篇</span>
+                <strong style="font-size:1.08rem; color:#0f172a;">《${p.title}》</strong>
+              </div>
+              <div class="no-print" style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-sm btn-chi" onclick="speakText('${p.text.replace(/'/g, "\\'")}', 'zh', 0.85)">🔊 示範朗讀</button>
+                <button type="button" class="btn btn-sm btn-outline" onclick="swapSingleChiPassage(${pIdx})">🔄 換這篇文章</button>
+              </div>
+            </div>
+
+            <div class="chi-passage-text">${p.text}</div>
+
+            <div class="chi-qa-list">
+              ${p.qa.map((item, qIdx) => {
+                const ansId = `chi2-ans-${pIdx}-${qIdx}`;
+                return `
+                  <div class="chi-qa-item">
+                    <div class="chi-qa-q">
+                      <span><span style="color:#059669; font-size:0.82rem;">[${item.type}]</span> ${qIdx + 1}. ${item.q}</span>
+                      <button type="button" class="btn btn-sm btn-outline no-print" onclick="toggleLocalGuide('${ansId}')">參考答案</button>
+                    </div>
+                    <div id="${ansId}" class="guide-box chi-guide ${state.globalGuidesVisible ? '' : 'hidden'}">
+                      參考答案：${item.a}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="check-badges no-print" style="margin-top:12px;">
+              <span style="font-size:0.82rem; font-weight:700; color:#475569; align-self:center;">朗讀流暢度：</span>
+              <button type="button" class="toggle-badge" onclick="selectSingleBadge(this)">⭐ 非常流暢</button>
+              <button type="button" class="toggle-badge" onclick="selectSingleBadge(this)">👍 尚算流暢</button>
+              <button type="button" class="toggle-badge" onclick="selectSingleBadge(this)">💪 需多練習</button>
+            </div>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function selectSingleBadge(btn) {
+      const parent = btn.parentElement;
+      parent.querySelectorAll('.toggle-badge').forEach(b => b.classList.remove('checked'));
+      btn.classList.add('checked');
+    }
+
+    function renderChi3() {
+      const { words, statuses, mode, flashIdx } = state.chi3;
+      const okCount = words.filter(w => statuses[w] === 'ok').length;
+      const wrongWords = words.filter(w => statuses[w] === 'wrong');
+      const curWord = words[flashIdx] || words[0];
+      const curStatus = statuses[curWord];
+
+      document.getElementById('chi3Card').innerHTML = `
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <span class="card-tag tag-chi">中 3</span>
+            <h2 class="card-title">認讀詞語 ${words.length} 個（模擬真實字卡抽考）</h2>
+          </div>
+          <div class="no-print" style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button type="button" class="btn btn-sm ${mode === 'grid' ? 'btn-primary' : 'btn-outline'}" onclick="setVocabMode('grid')">📋 十詞一覽表</button>
+            <button type="button" class="btn btn-sm ${mode === 'flash' ? 'btn-primary' : 'btn-outline'}" onclick="setVocabMode('flash')">🃏 逐張閃卡模式</button>
+            <button type="button" class="btn btn-sm btn-amber" onclick="regenerateVocabOnly()">🔄 換10個新詞</button>
+          </div>
+        </div>
+
+        <div class="vocab-toolbar no-print">
+          <span class="vocab-progress">📊 認讀進度：已讀啱 <b>${okCount} / ${words.length}</b> 題</span>
+          <div style="display:flex; gap:8px;">
+            ${wrongWords.length > 0 ? `<button type="button" class="btn btn-sm btn-outline" style="border-color:#ef4444; color:#b91c1c;" onclick="practiceWrongVocab()">🔁 只重練唔識嘅詞 (${wrongWords.length})</button>` : ''}
+          </div>
+        </div>
+
+        <!-- 模式一：十詞一覽表 (列印時強制顯示) -->
+        <div id="vocabGridWrap" class="${mode === 'grid' ? '' : 'hidden'}">
+          <div class="vocab-grid">
+            ${words.map((w, idx) => {
+              const st = statuses[w];
+              const cardCls = st === 'ok' ? 'status-ok' : (st === 'wrong' ? 'status-wrong' : '');
+              return `
+                <div class="vocab-card ${cardCls}">
+                  <span class="vocab-num">${idx + 1}</span>
+                  <div class="vocab-word">${w}</div>
+                  <div class="vocab-actions no-print">
+                    <button type="button" class="vocab-btn" title="廣東話發音" onclick="speakText('${w}', 'zh', 0.85)">🔊</button>
+                    <button type="button" class="vocab-btn ${st === 'ok' ? 'active-ok' : ''}" onclick="markVocab('${w}', 'ok')">✅ 讀啱</button>
+                    <button type="button" class="vocab-btn ${st === 'wrong' ? 'active-wrong' : ''}" onclick="markVocab('${w}', 'wrong')">❌ 唔識</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- 模式二：逐張閃卡模式 (不劇透下一個詞) -->
+        <div id="vocabFlashWrap" class="no-print ${mode === 'flash' ? '' : 'hidden'}">
+          <div class="flashcard-stage">
+            <div style="font-size:0.9rem; font-weight:800; color:#64748b; margin-bottom:8px;">
+              第 ${flashIdx + 1} 張 / 共 ${words.length} 張
+            </div>
+            <div class="flashcard-progress-bar">
+              <div class="flashcard-progress-fill" style="width:${((flashIdx + 1) / words.length) * 100}%"></div>
+            </div>
+
+            <div class="flashcard-word">${curWord}</div>
+
+            <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-bottom:18px;">
+              <button type="button" class="btn btn-chi" onclick="speakText('${curWord}', 'zh', 0.85)">🔊 廣東話發音</button>
+              <button type="button" class="btn ${curStatus === 'ok' ? 'btn-success' : 'btn-outline'}" onclick="markVocabFlash('${curWord}', 'ok')">✅ 讀啱</button>
+              <button type="button" class="btn ${curStatus === 'wrong' ? 'btn-dark' : 'btn-outline'}" style="${curStatus === 'wrong' ? 'background:#ef4444;' : ''}" onclick="markVocabFlash('${curWord}', 'wrong')">❌ 唔識</button>
+            </div>
+
+            <div style="display:flex; justify-content:center; gap:12px;">
+              <button type="button" class="btn btn-outline" onclick="moveFlash(-1)" ${flashIdx === 0 ? 'disabled style="opacity:0.4;"' : ''}>⬅️ 上一張</button>
+              <button type="button" class="btn btn-primary" onclick="moveFlash(1)" ${flashIdx === words.length - 1 ? 'disabled style="opacity:0.4;"' : ''}>下一張 ➡️</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setVocabMode(m) {
+      state.chi3.mode = m;
+      renderChi3();
+    }
+
+    function markVocab(word, status) {
+      state.chi3.statuses[word] = status;
+      renderChi3();
+    }
+
+    function markVocabFlash(word, status) {
+      state.chi3.statuses[word] = status;
+      if (state.chi3.flashIdx < state.chi3.words.length - 1) {
+        state.chi3.flashIdx++;
+      }
+      renderChi3();
+    }
+
+    function moveFlash(delta) {
+      const next = state.chi3.flashIdx + delta;
+      if (next >= 0 && next < state.chi3.words.length) {
+        state.chi3.flashIdx = next;
+        renderChi3();
+      }
+    }
+
+    function practiceWrongVocab() {
+      const wrongWords = state.chi3.words.filter(w => state.chi3.statuses[w] === 'wrong');
+      if (wrongWords.length === 0) return;
+      state.chi3.words = shuffle(wrongWords);
+      state.chi3.statuses = {};
+      state.chi3.flashIdx = 0;
+      renderChi3();
+    }
+
+    function toggleLocalGuide(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    // 頁面載入後自動生成第一份中英完整模擬卷
+    window.onload = function () {
+      generateAll();
+    };
+  </script>
+</body>
+</html>
