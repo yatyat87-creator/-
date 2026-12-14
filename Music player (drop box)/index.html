@@ -441,6 +441,94 @@
             background-color: rgba(148, 163, 184, 0.5);
             border-radius: 10px;
         }
+
+        /* ✏️ 修正 SearchQuery 彈窗樣式 */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 999;
+        }
+        .modal-backdrop.open {
+            display: flex;
+        }
+        .modal-card {
+            background: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 430px;
+            padding: 18px;
+            box-shadow: var(--shadow);
+        }
+        .modal-title {
+            margin: 0 0 6px 0;
+            font-size: 16px;
+            font-weight: 700;
+        }
+        .modal-sub {
+            font-size: 12px;
+            color: var(--text-sub);
+            margin-bottom: 12px;
+            word-break: break-word;
+        }
+        .modal-field {
+            margin-bottom: 10px;
+        }
+        .modal-field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--text-main);
+        }
+        .modal-field input {
+            width: 100%;
+            padding: 9px 11px;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            background: var(--surface-bg);
+            color: var(--text-main);
+            font-size: 13.5px;
+            font-family: inherit;
+            outline: none;
+        }
+        .modal-field input:focus {
+            border-color: var(--primary);
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 14px;
+        }
+        .btn-modal-cancel {
+            background: var(--surface-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 10px;
+            padding: 7px 14px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .btn-modal-save {
+            background: var(--primary);
+            border: none;
+            color: #ffffff;
+            border-radius: 10px;
+            padding: 7px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-modal-save:hover {
+            background: var(--primary-hover);
+        }
     </style>
 </head>
 <body>
@@ -482,6 +570,7 @@
             <span id="lyrics-status">🎤 自動歌詞</span>
             <div class="lyrics-actions">
                 <button id="btn-search-lyrics" class="btn-mini" title="手動輸入歌名重新搜尋歌詞">🔍 換歌詞</button>
+                <button id="btn-edit-query" class="btn-mini" title="修正歌詞搜尋關鍵字 searchQuery">✏️ 改 Query</button>
                 <button id="btn-toggle-lyrics" class="btn-mini">收起</button>
             </div>
         </div>
@@ -1039,7 +1128,8 @@
             return;
         }
 
-        const query = track.searchQuery || cleanSongQuery(track.rawName);
+        const savedQueryObj = getSavedQueryOverrides()[getTrackPathKey(track.url)];
+        const query = customOverrideQuery || (savedQueryObj && savedQueryObj.searchQuery) || track.searchQuery || cleanSongQuery(track.rawName);
         if (!query) {
             lyricsStatus.textContent = '🎤 暫無歌詞';
             showEmptyLyrics('無法辨識歌名，請點「🔍 換歌詞」手動搜尋');
@@ -1107,6 +1197,101 @@
         }
     });
 
+
+    // ==========================================
+    // ✏️ 只改 searchQuery 並重新抓歌詞 + 選配 Webhook 通知
+    // ==========================================
+    const DISCORD_QUERY_WEBHOOK_URL = ""; // 可選：填入 Discord Webhook 接收改 Query 通知
+    const USER_QUERY_OVERRIDES_KEY = "user_query_overrides_v1";
+
+    const btnEditQuery = document.getElementById("btn-edit-query");
+    const queryModal = document.getElementById("query-modal");
+    const qmodalTrackName = document.getElementById("qmodal-track-name");
+    const qmodalInput = document.getElementById("qmodal-input");
+    const qmodalEditor = document.getElementById("qmodal-editor");
+    const btnQmodalCancel = document.getElementById("btn-qmodal-cancel");
+    const btnQmodalSave = document.getElementById("btn-qmodal-save");
+
+    function getTrackPathKey(url) {
+        try {
+            return new URL(url).pathname;
+        } catch (e) {
+            return url;
+        }
+    }
+
+    function getSavedQueryOverrides() {
+        try {
+            return JSON.parse(localStorage.getItem(USER_QUERY_OVERRIDES_KEY) || "{}");
+        } catch (e) {
+            return {};
+        }
+    }
+
+    btnEditQuery.addEventListener("click", () => {
+        const track = tracksData[currentTrackIndex];
+        if (!track) return;
+        const saved = getSavedQueryOverrides()[getTrackPathKey(track.url)];
+        qmodalTrackName.textContent = `歌曲：${track.rawName}`;
+        qmodalInput.value = (saved && saved.searchQuery) || track.searchQuery || cleanSongQuery(track.rawName);
+        qmodalEditor.value = localStorage.getItem("bgm_last_editor") || "";
+        queryModal.classList.add("open");
+        queryModal.setAttribute("aria-hidden", "false");
+    });
+
+    function closeQueryModal() {
+        queryModal.classList.remove("open");
+        queryModal.setAttribute("aria-hidden", "true");
+    }
+
+    btnQmodalCancel.addEventListener("click", closeQueryModal);
+    queryModal.addEventListener("click", (e) => {
+        if (e.target === queryModal) closeQueryModal();
+    });
+
+    btnQmodalSave.addEventListener("click", async () => {
+        const track = tracksData[currentTrackIndex];
+        const newQuery = qmodalInput.value.trim();
+        const editor = qmodalEditor.value.trim();
+        if (!track || !newQuery) return;
+
+        if (editor) localStorage.setItem("bgm_last_editor", editor);
+
+        const map = getSavedQueryOverrides();
+        map[getTrackPathKey(track.url)] = {
+            name: track.rawName,
+            url: track.url,
+            searchQuery: newQuery,
+            editor: editor,
+            updatedAt: new Date().toISOString()
+        };
+        localStorage.setItem(USER_QUERY_OVERRIDES_KEY, JSON.stringify(map));
+
+        track.searchQuery = newQuery;
+        track.noLyrics = false;
+        closeQueryModal();
+
+        // 清除舊歌詞快取，用新 Query 重新去 LRCLIB 抓一次
+        localStorage.removeItem("lrc_cache_v1_" + track.url);
+        await loadLyricsForTrack(track, newQuery);
+
+        if (DISCORD_QUERY_WEBHOOK_URL && DISCORD_QUERY_WEBHOOK_URL.startsWith("http")) {
+            fetch(DISCORD_QUERY_WEBHOOK_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    content:
+                        `🔍 **歌詞 SearchQuery 更新**` + (editor ? `（by **${editor}**）` : "") + `\n` +
+                        `• 歌名：\`${track.rawName}\`\n` +
+                        `• 新 Query：\`${newQuery}\`\n` +
+                        `• 建議指令：\`!fixlyrics ${track.rawName.slice(0, 15)} ${newQuery}\``
+                })
+            }).catch(() => {});
+        }
+
+        showSyncToast(`✅ 已更新 Query 為「${newQuery}」`);
+    });
+
     // 啟動時載入雲端 playlists.json
     fetchAndInitPlaylists(false);
 </script>
@@ -1124,6 +1309,30 @@
         });
     }
 </script>
+
+
+<!-- ✏️ 修正歌詞搜尋詞彈窗 -->
+<div id="query-modal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+        <h3 class="modal-title">✏️ 修正歌詞搜尋詞</h3>
+        <div id="qmodal-track-name" class="modal-sub">歌曲名稱</div>
+
+        <div class="modal-field">
+            <label for="qmodal-input">正確搜尋詞（建議填「歌手 歌名」）</label>
+            <input type="text" id="qmodal-input" placeholder="例如：林子祥 敢愛敢做">
+        </div>
+
+        <div class="modal-field">
+            <label for="qmodal-editor">更新者暱稱（選填）</label>
+            <input type="text" id="qmodal-editor" placeholder="例如：阿媽 / Brian">
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" id="btn-qmodal-cancel" class="btn-modal-cancel">取消</button>
+            <button type="button" id="btn-qmodal-save" class="btn-modal-save">搜尋並同步</button>
+        </div>
+    </div>
+</div>
 
 </body>
 </html>
