@@ -178,13 +178,6 @@
       "noLyrics": true
     }
   ],
-  "其他": [
-    {
-      "name": "富士山下",
-      "url": "https://www.dropbox.com/scl/fi/o8jjdo250wvib1m783lyo/.mp3?rlkey=61zfqqpl5clncmsg1vjfa4r1n&dl=0",
-      "searchQuery": "陳奕迅 富士山下"
-    }
-  ],
   "串燒歌曲": [
     {
       "name": "郭富城20首必聽廣東歌 ⧸ Aaron Kwok Best 20 Cantopop Hits",
@@ -192,11 +185,21 @@
       "noLyrics": true
     }
   ],
-  "brian": [
+  "Brian": [
     {
+      "name": "李健 Li Jian 《一念一生》 電視劇~慶餘年主題曲  191128上線",
+      "url": "https://www.dropbox.com/scl/fi/cr6s77ob6mo15zbazrrdv/Li-Jian-191128.mp3?rlkey=miu0w3p5s9nk6sbhlxs57z8uy&dl=0",
+      "searchQuery": "李健 Li Jian 一念一生 191128上線"
+    },
+        {
       "name": "周深《借过一下》（《庆余年 第二季》片尾曲）官方动态歌词版MV [4K 60HZ超高清画质]｜騰訊音樂雲頻道",
       "url": "https://www.dropbox.com/scl/fi/qiw28i4bulhor0vzqxsh0/MV-4K-60HZ.mp3?rlkey=waq64wgynroi2nwdwrv9usl5h&dl=0",
       "searchQuery": "周深 借过一下"
+    },
+    {
+      "name": "富士山下",
+      "url": "https://www.dropbox.com/scl/fi/o8jjdo250wvib1m783lyo/.mp3?rlkey=61zfqqpl5clncmsg1vjfa4r1n&dl=0",
+      "searchQuery": "陳奕迅 富士山下"
     },
     {
       "name": "林子祥 George Lam -敢愛敢做 Official MV",
@@ -207,13 +210,6 @@
       "name": "薛之謙 演員 歌詞",
       "url": "https://www.dropbox.com/scl/fi/3uxo01rw58dgwyicmpjgc/.mp3?rlkey=vw9n21ziat2ps7g3qjjnuu7g0&dl=0",
       "searchQuery": "薛之謙 演員"
-    }
-  ],
-  "Brian": [
-    {
-      "name": "李健 Li Jian 《一念一生》 電視劇~慶餘年主題曲  191128上線",
-      "url": "https://www.dropbox.com/scl/fi/cr6s77ob6mo15zbazrrdv/Li-Jian-191128.mp3?rlkey=miu0w3p5s9nk6sbhlxs57z8uy&dl=0",
-      "searchQuery": "李健 Li Jian 一念一生 191128上線"
     }
   ]
 }
