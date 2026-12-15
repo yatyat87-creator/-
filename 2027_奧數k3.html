@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2027《港澳盃 HKMO Open》K3 競賽級特訓系統（100% 零死角全覆蓋＋環保一頁A4列印版）</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+            background-color: #F8FAFC;
+            color: #0F172A;
+        }
+        .btn-kid {
+            transition: all 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+            user-select: none;
+        }
+        .btn-kid:active { transform: scale(0.96); }
+        .countable-shape { cursor: pointer; transition: opacity 0.15s ease; }
+        .countable-shape:hover { opacity: 0.8; }
+        .countable-shape.struck { opacity: 0.45; }
+        .match-slot { cursor: pointer; }
+        .match-slot:hover .slot-guide { stroke: #EA580C !important; stroke-opacity: 1 !important; stroke-width: 4.5px !important; }
+        .maze-cell { user-select: none; cursor: pointer; transition: background-color 0.1s ease; }
+        .exit-arrow-btn { user-select: none; cursor: pointer; border-radius: 6px; }
+        .exit-arrow-btn:hover { background-color: #FEE2E2; }
+
+        /* Bidirectional Maze Color Tokens */
+        .selected-step { background-color: #FDE68A !important; color: #78350F !important; }
+        .current-head { background-color: #F97316 !important; color: #FFFFFF !important; box-shadow: inset 0 0 0 2px #9A3412; }
+        .back-step { background-color: #BAE6FD !important; color: #0C4A6E !important; }
+        .back-head { background-color: #0284C7 !important; color: #FFFFFF !important; box-shadow: inset 0 0 0 2px #075985; }
+        .merged-step { background-color: #A7F3D0 !important; color: #064E3B !important; }
+        .merged-endpoint { background-color: #059669 !important; color: #FFFFFF !important; }
+
+        /* Eco 1-Page A4 Preview & Print Sizing */
+        .eco-a4-sheet {
+            width: 194mm;
+            height: 281mm;
+            max-height: 281mm;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: #FFFFFF;
+            color: #0F172A;
+            margin: 0 auto;
+        }
+        .eco-visual-box svg {
+            max-height: var(--eco-svg-h, 112px);
+            width: auto !important;
+            max-width: 100%;
+            margin: 0 auto;
+            display: block;
+        }
+        .eco-visual-box .no-print, .eco-visual-box p { display: none !important; }
+        .eco-maze-box table { margin: 0 auto; border-collapse: collapse; }
+        .eco-maze-box td { padding: 0 !important; }
+
+        /* 4-in-1 Print Media Switching */
+        @media print {
+            @page { size: A4 portrait; margin: 8mm; }
+            html, body { background: #FFFFFF !important; color: #000000 !important; font-size: 9.5pt; margin: 0 !important; padding: 0 !important; }
+            .no-print, .interactive-controls { display: none !important; }
+            .question-card {
+                box-shadow: none !important;
+                border: none !important;
+                border-bottom: 1px dashed #CBD5E1 !important;
+                border-radius: 0 !important;
+                margin-bottom: 6px !important;
+                padding: 6px 2px !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+                background: #FFFFFF !important;
+            }
+            body[data-print-target="paper"] #view-exam,
+            body[data-print-target="paper"] #printable-exam-paper { display: block !important; }
+            body[data-print-target="paper"] #view-topic,
+            body[data-print-target="paper"] #eco-modal,
+            body[data-print-target="paper"] #printable-answer-sheet,
+            body[data-print-target="paper"] #printable-solutions-sheet,
+            body[data-print-target="paper"] #printable-eco-worksheet { display: none !important; }
+
+            body[data-print-target="sheet"] #view-exam,
+            body[data-print-target="sheet"] #printable-answer-sheet { display: block !important; }
+            body[data-print-target="sheet"] #view-topic,
+            body[data-print-target="sheet"] #eco-modal,
+            body[data-print-target="sheet"] #printable-exam-paper,
+            body[data-print-target="sheet"] #printable-solutions-sheet,
+            body[data-print-target="sheet"] #printable-eco-worksheet { display: none !important; }
+
+            body[data-print-target="solution"] #view-exam,
+            body[data-print-target="solution"] #printable-solutions-sheet { display: block !important; }
+            body[data-print-target="solution"] #view-topic,
+            body[data-print-target="solution"] #eco-modal,
+            body[data-print-target="solution"] #printable-exam-paper,
+            body[data-print-target="solution"] #printable-answer-sheet,
+            body[data-print-target="solution"] #printable-eco-worksheet { display: none !important; }
+
+            body[data-print-target="eco"] main > section,
+            body[data-print-target="eco"] #eco-modal { display: none !important; }
+            body[data-print-target="eco"] main { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+            body[data-print-target="eco"] #printable-eco-worksheet {
+                display: flex !important;
+                width: 100% !important;
+                height: 281mm !important;
+                max-height: 281mm !important;
+                overflow: hidden !important;
+                flex-direction: column !important;
+                justify-content: space-between !important;
+            }
+        }
+    </style>
+</head>
+<body data-print-target="paper" class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="no-print bg-slate-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 font-black text-xl shadow">🏆</div>
+                    <div>
+                        <h1 class="text-sm sm:text-lg font-black tracking-tight flex flex-wrap items-center gap-1.5">
+                            <span>2027《港澳盃 HKMO Open》K3 競賽級特訓系統</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">100% 零死角＋環保一頁A4版</span>
+                        </h1>
+                        <p class="text-[11px] text-slate-300 hidden sm:block">完整涵蓋 2021・2023–2025 共 26 大核心與特殊考法・雙向夾擊迷宮・一頁 A4 滿版列印</p>
+                    </div>
+                </div>
+
+                <!-- Main Mode Tabs -->
+                <div class="flex items-center bg-slate-800 p-1 rounded-2xl border border-slate-700">
+                    <button id="tab-topic" onclick="switchMainMode('topic')" class="btn-kid px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-400 text-slate-950 shadow">
+                        ⚡ 專題無限攻克 (26關)
+                    </button>
+                    <button id="tab-exam" onclick="switchMainMode('exam')" class="btn-kid px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white hover:bg-white/10">
+                        📄 全卷 20 題模擬試
+                    </button>
+                </div>
+            </div>
+
+            <!-- Difficulty Selector -->
+            <div class="mt-2 pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-bold text-slate-400 mr-1"><i class="fa-solid fa-gauge-high mr-1 text-amber-400"></i>難度級別：</span>
+                    <button id="diff-warmup" onclick="setDifficulty('warmup')" class="btn-kid px-3 py-1 rounded-xl font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        🌱 熱身基礎 (2021)
+                    </button>
+                    <button id="diff-standard" onclick="setDifficulty('standard')" class="btn-kid px-3 py-1 rounded-xl font-extrabold border border-orange-400 bg-orange-500 text-white shadow-sm">
+                        🔥 歷屆真題標準 (2023–2025)
+                    </button>
+                    <button id="diff-challenge" onclick="setDifficulty('challenge')" class="btn-kid px-3 py-1 rounded-xl font-bold border border-slate-700 bg-slate-800 text-amber-300 hover:bg-slate-700">
+                        👑 衝金進階挑戰
+                    </button>
+                </div>
+                <div id="diff-desc-badge" class="text-[11px] text-amber-300 font-semibold">
+                    目前模式：🔥 歷屆真題標準（100% 還原 2023–2025 真題陷阱與假出口倒推迷宮）
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast-box" class="no-print fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-2.5 text-sm font-bold">
+        <span id="toast-icon" class="text-lg">💡</span>
+        <span id="toast-msg">提示訊息</span>
+    </div>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5">
+
+        <!-- =============================================================== -->
+        <!-- VIEW 1: 26-TOPIC MASTERY MODE                                   -->
+        <!-- =============================================================== -->
+        <section id="view-topic" class="no-print space-y-4">
+            <div class="bg-white rounded-3xl p-3.5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-extrabold text-slate-500 mr-1">題型分區：</span>
+                    <button onclick="filterCategory('ALL')" id="cat-ALL" class="btn-kid px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white shadow">全部 26 關</button>
+                    <button onclick="filterCategory('A')" id="cat-A" class="btn-kid px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200">甲部 (T1–T8)</button>
+                    <button onclick="filterCategory('B')" id="cat-B" class="btn-kid px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200">乙部 (T9–T16)</button>
+                    <button onclick="filterCategory('C')" id="cat-C" class="btn-kid px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200">丙部 (T17–T20)</button>
+                    <button onclick="filterCategory('SPECIAL')" id="cat-SPECIAL" class="btn-kid px-3 py-1.5 rounded-xl text-xs font-extrabold bg-purple-100 text-purple-900 border border-purple-300 hover:bg-purple-200">✨ 歷屆特殊題 (T21–T26)</button>
+                </div>
+                <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-2xl">
+                    <span>🌟</span>
+                    <span class="text-xs font-extrabold text-amber-950">今日答對：</span>
+                    <span id="streak-count" class="font-mono text-base font-black text-orange-600">0</span>
+                </div>
+            </div>
+
+            <!-- Topic Grid -->
+            <div id="topic-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2"></div>
+
+            <!-- Eco-Friendly 1-Page A4 Worksheet Toolbar -->
+            <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 rounded-3xl p-3.5 shadow-sm border-2 border-emerald-300 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="quickPrintEcoWorksheet()" class="btn-kid px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow flex items-center gap-1.5">
+                        <span>🌱 環保印一頁 A4 特訓紙</span>
+                    </button>
+                    <button onclick="openEcoPreviewModal()" class="btn-kid px-3.5 py-2.5 rounded-2xl bg-white hover:bg-emerald-100 text-emerald-900 font-extrabold text-xs sm:text-sm border border-emerald-400">
+                        👁️ 預覽一頁排版
+                    </button>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-xs font-extrabold text-emerald-950 bg-white/80 px-3 py-2 rounded-xl border border-emerald-200">
+                        <input id="chk-eco-ans" type="checkbox" checked onchange="if(!document.getElementById('eco-modal').classList.contains('hidden')) regenerateEcoBatch()" class="w-4 h-4 accent-emerald-600 rounded">
+                        <span>☑ 頁底附倒轉摺疊答案欄（免印第 2 頁）</span>
+                    </label>
+                </div>
+                <div id="eco-density-hint" class="text-[11px] sm:text-xs font-extrabold text-emerald-800">
+                    📄 智能滿版：自動依題型排滿 1 張 A4（絕不跳第 2 頁）
+                </div>
+            </div>
+
+            <!-- Interactive Single Question Stage -->
+            <div id="topic-stage"></div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- ECO 1-PAGE A4 PREVIEW MODAL & DEDICATED PRINT CONTAINER         -->
+        <!-- =============================================================== -->
+        <div id="eco-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm overflow-y-auto p-2 sm:p-5">
+            <div class="max-w-5xl mx-auto bg-slate-900 rounded-3xl border border-slate-700 shadow-2xl overflow-hidden">
+                <div class="px-4 py-3 bg-slate-800 border-b border-slate-700 flex flex-wrap items-center justify-between gap-2 text-white">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">🌱</span>
+                        <div>
+                            <div id="eco-modal-title" class="text-xs sm:text-sm font-black">一頁 A4 環保專題特訓紙預覽</div>
+                            <div class="text-[11px] text-emerald-300 font-bold">雙欄緊湊滿版單頁 A4・絕不溢出第 2 頁・頁底倒轉答案可沿虛線向後摺起</div>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="regenerateEcoBatch(true)" class="btn-kid px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs">
+                            🔄 換一批新題
+                        </button>
+                        <button onclick="triggerEcoPrintNow()" class="btn-kid px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm shadow">
+                            🖨️ 立即列印 / 存成 PDF
+                        </button>
+                        <button onclick="closeEcoPreviewModal()" class="btn-kid px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-extrabold text-xs">
+                            ✕ 關閉
+                        </button>
+                    </div>
+                </div>
+                <div class="p-3 sm:p-6 bg-slate-200 overflow-x-auto">
+                    <div id="eco-preview-canvas" class="shadow-2xl border border-slate-400 bg-white mx-auto" style="width: 198mm; padding: 2mm;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Print Target 4: Eco 1-Page Topic Worksheet -->
+        <div id="printable-eco-worksheet" class="hidden bg-white"></div>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 2: FULL 20-QUESTION MOCK EXAM & 3-IN-1 PRINT               -->
+        <!-- =============================================================== -->
+        <section id="view-exam" class="hidden space-y-4">
+            <div class="no-print bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <div class="flex items-center gap-2 bg-slate-900 text-white px-3.5 py-2 rounded-2xl">
+                            <i class="fa-regular fa-clock text-amber-400"></i>
+                            <span id="timer-display" class="font-mono text-lg sm:text-xl font-black tracking-wider">60:00</span>
+                        </div>
+                        <button id="btn-timer" onclick="toggleTimer()" class="btn-kid px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-xs sm:text-sm">
+                            <i class="fa-solid fa-play mr-1"></i>開始計時
+                        </button>
+                        <button onclick="generateFullMockExam()" class="btn-kid px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow-sm">
+                            <i class="fa-solid fa-rotate mr-1"></i>重新生成全卷 20 題
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="printTarget('paper')" class="btn-kid px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs border border-slate-300">
+                            🖨️ 印試題卷
+                        </button>
+                        <button onclick="printTarget('sheet')" class="btn-kid px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-extrabold text-xs border border-emerald-300">
+                            📝 印答題紙
+                        </button>
+                        <button onclick="printTarget('solution')" class="btn-kid px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-extrabold text-xs border border-amber-300">
+                            💡 印題解
+                        </button>
+                        <button onclick="gradeFullExam()" class="btn-kid px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow">
+                            <i class="fa-solid fa-check-double mr-1"></i>交卷自動批改
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none font-extrabold text-purple-900 bg-purple-50 border border-purple-200 px-3 py-1.5 rounded-xl">
+                        <input id="chk-mix-special" type="checkbox" checked onchange="generateFullMockExam()" class="w-4 h-4 accent-purple-600 rounded">
+                        <span>☑ 混合抽考 T21–T26 歷屆特殊題（雙重圖形查表、移多補少、天平代換、火柴棒、借還抵銷、純通道迷宮）</span>
+                    </label>
+                    <span class="text-slate-500 font-bold">滿分 100 分｜甲部 8×4分・乙部 8×5分・丙部 4×7分</span>
+                </div>
+            </div>
+
+            <!-- Score Result Banner -->
+            <div id="exam-score-banner" class="no-print hidden bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border-2 border-amber-400 rounded-3xl p-4 sm:p-5 shadow-md">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div id="award-emoji" class="text-4xl sm:text-5xl">👑</div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs sm:text-sm font-extrabold text-slate-600">模擬試總分：</span>
+                                <span id="award-badge" class="px-3 py-0.5 rounded-full text-xs font-black bg-amber-400 text-slate-950">金獎水平</span>
+                            </div>
+                            <div class="text-2xl sm:text-3xl font-black text-slate-900 mt-0.5">
+                                <span id="final-score-num" class="text-orange-600">100</span> <span class="text-sm font-bold text-slate-500">/ 100 分</span>
+                            </div>
+                            <div id="final-score-detail" class="text-xs font-bold text-slate-600 mt-0.5"></div>
+                        </div>
+                    </div>
+                    <button onclick="generateFullMockExam()" class="btn-kid px-4 py-2 rounded-2xl bg-slate-900 text-white font-extrabold text-xs sm:text-sm">再考一份新卷</button>
+                </div>
+            </div>
+
+            <!-- Print Target 1: Exam Paper -->
+            <div id="printable-exam-paper" class="space-y-3">
+                <div class="hidden print:block text-center border-b-2 border-black pb-2 mb-2">
+                    <div class="text-base font-black">2027 亞洲國際數學奧林匹克公開賽初賽（香港賽區）暨 港澳數學奧林匹克公開賽《港澳盃》</div>
+                    <div class="text-sm font-black mt-0.5">幼兒組 全真模擬試題（時限：60 分鐘｜滿分：100 分）</div>
+                </div>
+                <div id="exam-questions-list" class="space-y-3"></div>
+                <div class="no-print pt-3 flex justify-center">
+                    <button onclick="gradeFullExam()" class="btn-kid px-8 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base shadow-lg">
+                        <i class="fa-solid fa-paper-plane mr-2"></i>完成全卷・立即批改看題解
+                    </button>
+                </div>
+            </div>
+
+            <!-- Print Target 2: Synchronized Answer Sheet -->
+            <div id="printable-answer-sheet" class="hidden bg-white p-2"></div>
+
+            <!-- Print Target 3: Detailed Solutions -->
+            <div id="printable-solutions-sheet" class="hidden bg-white p-2"></div>
+        </section>
+    </main>
+
+    <script>
+        // =========================================================================
+        // GLOBAL STATE & HELPERS
+        // =========================================================================
+        let mainMode = 'topic';
+        let difficulty = 'standard'; // 'warmup' | 'standard' | 'challenge'
+        let activeCategory = 'ALL';
+        let activeTopicId = 1;
+        let currentTopicQ = null;
+        let examQuestions = [];
+        let currentEcoHtml = '';
+        let streak = 0;
+
+        let timerSec = 3600, timerInt = null;
+        const mazeStore = {}, matchStore = {}, orderClickStore = {};
+
+        const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+        const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+        const shuf = arr => {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        };
+
+        let toastTm = null;
+        function toast(msg, icon = '💡') {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-icon').textContent = icon;
+            document.getElementById('toast-msg').textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(toastTm);
+            toastTm = setTimeout(() => box.classList.add('hidden'), 3000);
+        }
+
+        // =========================================================================
+        // 26 TOPICS CATALOG
+        // =========================================================================
+        const TOPICS = [
+            { id: 1, sec: 'A', marks: 4, sp: false, icon: '🔷', name: 'T1 數散落平面圖形', desc: '點選標號防漏數' },
+            { id: 2, sec: 'A', marks: 4, sp: false, icon: '🔄', name: 'T2 排隊次序推理', desc: '雙目標推前後方向' },
+            { id: 3, sec: 'A', marks: 4, sp: false, icon: '❓', name: 'T3 逆運算填未知數', desc: '?+4=13 / 25-?=18' },
+            { id: 4, sec: 'A', marks: 4, sp: false, icon: '🧮', name: 'T4 兩步加減運算', desc: '進退位連續計算' },
+            { id: 5, sec: 'A', marks: 4, sp: false, icon: '➕', name: 'T5 填 + / - 符號', desc: '13 _ 2 = 7 _ 4' },
+            { id: 6, sec: 'A', marks: 4, sp: false, icon: '👑', name: 'T6 最大數／最大單數', desc: '位數與奇數五數排序' },
+            { id: 7, sec: 'A', marks: 4, sp: false, icon: '📈', name: 'T7 基礎等差數列', desc: '固定加減差規律' },
+            { id: 8, sec: 'A', marks: 4, sp: false, icon: '🧱', name: 'T8 6×8 順數關卡迷宮', desc: '1至6關卡牆壁迷宮' },
+            { id: 9, sec: 'B', marks: 5, sp: false, icon: '🧊', name: 'T9 數3D立體正方體', desc: '標高樓層數防漏底層' },
+            { id: 10, sec: 'B', marks: 5, sp: false, icon: '⚖️', name: 'T10 天平抵銷比輕重', desc: '兩邊拿走同物排輕重' },
+            { id: 11, sec: 'B', marks: 5, sp: false, icon: '🚚', name: 'T11 帶符號搬家湊整', desc: '36 + 19 - 16 先湊整' },
+            { id: 12, sec: 'B', marks: 5, sp: false, icon: '🤝', name: 'T12 等式左右平衡', desc: '80 - 30 = □ + 25' },
+            { id: 13, sec: 'B', marks: 5, sp: false, icon: '🔢', name: 'T13 橫式進退位謎', desc: '24 + 1□ = □1' },
+            { id: 14, sec: 'B', marks: 5, sp: false, icon: '🌳', name: 'T14 方陣／植樹／排隊', desc: '間隔減1與方陣人數' },
+            { id: 15, sec: 'B', marks: 5, sp: false, icon: '🧬', name: 'T15 進階與隔項數列', desc: '交替差/遞增/隔項跳' },
+            { id: 16, sec: 'B', marks: 5, sp: false, icon: '📍', name: 'T16 由下往上方格座標', desc: '第幾行第幾個陷阱' },
+            { id: 17, sec: 'C', marks: 7, sp: false, icon: '💠', name: 'T17 數重疊組合圖形', desc: '重疊三角形與田字格' },
+            { id: 18, sec: 'C', marks: 7, sp: false, icon: '⚡', name: 'T18 湊整與12項巧算', desc: '頭尾配對與加減分組' },
+            { id: 19, sec: 'C', marks: 7, sp: false, icon: '🃏', name: 'T19 排三位數／添字謎', desc: '含0陷阱與39+5=95' },
+            { id: 20, sec: 'C', marks: 7, sp: false, icon: '🗺️', name: 'T20 大網格數字迷宮', desc: '假倒推陷阱+雙向夾擊' },
+            { id: 21, sec: 'C', marks: 7, sp: true, icon: '🔠', name: '✨T21 雙重圖形查表', desc: '形狀×顏色循環查A-L' },
+            { id: 22, sec: 'B', marks: 5, sp: true, icon: '📚', name: '✨T22 移多補少平分題', desc: '多出部分平分一半' },
+            { id: 23, sec: 'C', marks: 7, sp: true, icon: '⚖️', name: '✨T23 天平數量代換', desc: '1○=3△, 1△=4☆' },
+            { id: 24, sec: 'C', marks: 7, sp: true, icon: '🔥', name: '✨T24 火柴棒幾何分割', desc: '加1枝火柴增2個圖形' },
+            { id: 25, sec: 'B', marks: 5, sp: true, icon: '🐾', name: '✨T25 借還抵銷／連加', desc: '4-7+5+7-2與倍數數腿' },
+            { id: 26, sec: 'A', marks: 4, sp: true, icon: '🌀', name: '✨T26 傳統純通道迷宮', desc: '雙向點擊純走廊迷宮' }
+        ];
+
+        // =========================================================================
+        // REUSABLE SVG & MAZE HELPERS
+        // =========================================================================
+        function svgScaleShape(type, x, y) {
+            if (type === '□') return `<rect x="${x-9}" y="${y-9}" width="18" height="18" fill="#FEF08A" stroke="#0F172A" stroke-width="2"/>`;
+            if (type === '○') return `<circle cx="${x}" cy="${y}" r="9" fill="#BAE6FD" stroke="#0F172A" stroke-width="2"/>`;
+            if (type === '△') return `<polygon points="${x},${y-10} ${x+10},${y+8} ${x-10},${y+8}" fill="#BBF7D0" stroke="#0F172A" stroke-width="2"/>`;
+            if (type === '☆') return `<polygon points="${x},${y-10} ${x+3},${y-3} ${x+10},${y-3} ${x+4},${y+2} ${x+6},${y+9} ${x},${y+5} ${x-6},${y+9} ${x-4},${y+2} ${x-10},${y-3} ${x-3},${y-3}" fill="#FDE047" stroke="#0F172A" stroke-width="1.5"/>`;
+            return `<polygon points="${x-5.5},${y-9} ${x+5.5},${y-9} ${x+11},${y} ${x+5.5},${y+9} ${x-5.5},${y+9} ${x-11},${y}" fill="#FBCFE8" stroke="#0F172A" stroke-width="2"/>`;
+        }
+
+        function renderTwoScalesSvg(figNum, L1, R1, L2, R2) {
+            const oneScale = (ox, la, ra) => {
+                const spL = la.length >= 4 ? 16 : 21, spR = ra.length >= 4 ? 16 : 21;
+                let items = '';
+                la.forEach((s, i) => items += svgScaleShape(s, ox + 50 + (i - (la.length-1)/2)*spL, 48));
+                ra.forEach((s, i) => items += svgScaleShape(s, ox + 170 + (i - (ra.length-1)/2)*spR, 48));
+                return `<g>
+                    <path d="M ${ox+6} 60 Q ${ox+12} 66 ${ox+22} 66 L ${ox+78} 66 Q ${ox+88} 66 ${ox+94} 60" fill="none" stroke="#0F172A" stroke-width="2.2"/>
+                    <path d="M ${ox+126} 60 Q ${ox+132} 66 ${ox+142} 66 L ${ox+198} 66 Q ${ox+208} 66 ${ox+214} 60" fill="none" stroke="#0F172A" stroke-width="2.2"/>
+                    <path d="M ${ox+50} 66 L ${ox+50} 76 L ${ox+170} 76 L ${ox+170} 66" fill="none" stroke="#0F172A" stroke-width="2.2"/>
+                    <polygon points="${ox+110},76 ${ox+98},98 ${ox+122},98" fill="#0F172A"/>${items}
+                </g>`;
+            };
+            return `<div class="flex flex-col items-center">
+                <svg viewBox="0 0 468 106" class="w-full max-w-lg bg-white rounded-2xl border border-slate-300">${oneScale(6, L1, R1)}${oneScale(242, L2, R2)}</svg>
+                <div class="text-xs font-bold text-slate-500 mt-1">圖 ${figNum}　Figure ${figNum}</div>
+            </div>`;
+        }
+
+        function buildSpanningWallMaze(rows, cols, mainPath, checkpoints = {}, totalCps = 0, figNum = 8) {
+            const openEdges = new Set();
+            for (let i = 0; i < mainPath.length - 1; i++) {
+                const a = `${mainPath[i][0]},${mainPath[i][1]}`, b = `${mainPath[i+1][0]},${mainPath[i+1][1]}`;
+                openEdges.add(`${a}|${b}`); openEdges.add(`${b}|${a}`);
+            }
+            const vis = new Set(mainPath.map(p => `${p[0]},${p[1]}`));
+            let added = true;
+            while (added) {
+                added = false;
+                const rem = [];
+                for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!vis.has(`${r},${c}`)) rem.push([r, c]);
+                for (const [r, c] of shuf(rem)) {
+                    const nbrs = shuf([[r-1,c],[r+1,c],[r,c-1],[r,c+1]].filter(([nr,nc]) => nr>=0 && nr<rows && nc>=0 && nc<cols && vis.has(`${nr},${nc}`)));
+                    if (nbrs.length) {
+                        const [pr, pc] = nbrs[0];
+                        openEdges.add(`${r},${c}|${pr},${pc}`); openEdges.add(`${pr},${pc}|${r},${c}`);
+                        vis.add(`${r},${c}`); added = true;
+                    }
+                }
+            }
+            return { rows, cols, totalCheckpoints: totalCps, checkpoints, openEdges: Array.from(openEdges), solutionPath: mainPath, figNum };
+        }
+
+        function tryMergeWallMaze(uid) {
+            const st = mazeStore[uid];
+            if (!st || st.merged) return;
+            const { rows, cols, totalCheckpoints, checkpoints, openEdges } = st.data;
+            const eSet = new Set(openEdges);
+            const validFull = (p) => {
+                if (!p.length || p[0][0] !== 0 || p[0][1] !== 0) return false;
+                const last = p[p.length - 1];
+                if (last[0] !== rows - 1 || last[1] !== cols - 1) return false;
+                const seen = new Set(), cps = [];
+                for (const [r, c] of p) {
+                    const k = `${r},${c}`;
+                    if (seen.has(k)) return false;
+                    seen.add(k);
+                    if (totalCheckpoints > 0 && checkpoints[k]) cps.push(checkpoints[k]);
+                }
+                return totalCheckpoints === 0 || cps.join(',') === Array.from({length: totalCheckpoints}, (_, i) => i + 1).join(',');
+            };
+            if (validFull(st.fPath)) { st.merged = true; st.bPath = []; return; }
+            if (st.bPath.length > 1 && validFull([...st.bPath].reverse())) {
+                st.fPath = [...st.bPath].reverse(); st.bPath = []; st.merged = true;
+                toast('由出口一路倒推回入口成功過關！', '🎉'); return;
+            }
+            if (st.fPath.length && st.bPath.length) {
+                const ft = st.fPath[st.fPath.length - 1], bt = st.bPath[st.bPath.length - 1];
+                if (Math.abs(ft[0]-bt[0]) + Math.abs(ft[1]-bt[1]) === 1 && eSet.has(`${ft[0]},${ft[1]}|${bt[0]},${bt[1]}`)) {
+                    const cand = [...st.fPath, ...[...st.bPath].reverse()];
+                    if (validFull(cand)) {
+                        st.fPath = cand; st.bPath = []; st.merged = true;
+                        toast('雙向夾擊成功會師！路線已接通！', '🏆');
+                    }
+                }
+            }
+        }
+
+        function renderWallMaze(uid, mode = 'interactive') {
+            const st = mazeStore[uid];
+            const { rows, cols, totalCheckpoints, checkpoints, openEdges, solutionPath, figNum } = st.data;
+            const eSet = new Set(openEdges);
+            if (mode === 'interactive') tryMergeWallMaze(uid);
+            const fPath = mode === 'solution' ? solutionPath : (mode === 'blank' ? [] : st.fPath);
+            const bPath = mode === 'interactive' ? st.bPath : [];
+            const isMerged = mode === 'solution' || (mode === 'interactive' && st.merged);
+            const pure = totalCheckpoints === 0;
+
+            let trs = '';
+            for (let r = 0; r < rows; r++) {
+                let tds = `<td class="w-6 text-center font-black text-orange-600 border-none">${r === 0 ? '→' : ''}</td>`;
+                for (let c = 0; c < cols; c++) {
+                    const k = `${r},${c}`;
+                    const fi = fPath.findIndex(p => p[0]===r && p[1]===c);
+                    const bi = bPath.findIndex(p => p[0]===r && p[1]===c);
+                    const faint = pure ? 'border-slate-100' : 'border-slate-300';
+                    const bT = (r===0 || !eSet.has(`${r},${c}|${r-1},${c}`)) ? 'border-t-[3px] border-t-slate-900' : `border-t ${faint}`;
+                    const bB = (r===rows-1 || !eSet.has(`${r},${c}|${r+1},${c}`)) ? 'border-b-[3px] border-b-slate-900' : `border-b ${faint}`;
+                    const bL = (r===0&&c===0) ? 'border-l border-l-amber-300' : ((c===0 || !eSet.has(`${r},${c}|${r},${c-1}`)) ? 'border-l-[3px] border-l-slate-900' : `border-l ${faint}`);
+                    const bR = (r===rows-1&&c===cols-1) ? 'border-r border-r-sky-300' : ((c===cols-1 || !eSet.has(`${r},${c}|${r},${c+1}`)) ? 'border-r-[3px] border-r-slate-900' : `border-r ${faint}`);
+
+                    const cp = checkpoints[k] || '';
+                    let bg = 'bg-white hover:bg-amber-50';
+                    if (isMerged && fi !== -1) bg = (fi===0 || fi===fPath.length-1 || cp) ? 'merged-endpoint' : 'merged-step';
+                    else if (fi === fPath.length - 1 && fi !== -1) bg = 'current-head';
+                    else if (fi !== -1) bg = 'selected-step';
+                    else if (bPath.length && bi === bPath.length - 1) bg = 'back-head';
+                    else if (bi !== -1) bg = 'back-step';
+
+                    const sz = mode !== 'interactive' ? 'w-8 h-8 text-sm' : 'w-9 h-9 sm:w-11 sm:h-11 text-base';
+                    const clickAttr = mode === 'interactive' ? `onclick="clickWallCell('${uid}',${r},${c})"` : '';
+                    tds += `<td ${clickAttr} class="maze-cell ${sz} text-center align-middle font-black ${bT} ${bB} ${bL} ${bR} ${bg}">${cp}</td>`;
+                }
+                tds += `<td class="w-6 text-center font-black text-blue-600 border-none">${r === rows - 1 ? '→' : ''}</td>`;
+                trs += `<tr>${tds}</tr>`;
+            }
+            if (mode !== 'interactive') return `<table class="border-collapse mx-auto my-1">${trs}</table>`;
+
+            const passed = [];
+            fPath.forEach(p => { const v = checkpoints[`${p[0]},${p[1]}`]; if (v) passed.push(v); });
+            const tip = st.merged
+                ? `✅ 路線已成功接通！`
+                : (pure ? `🟠 點相鄰通道前進 ｜ 🔵 點右下角出口格可反向倒推夾擊` : `🟠 已過關卡：[${passed.join('→') || '入口'}] ｜ 🔵 點右下出口可倒推找 ${totalCheckpoints}`);
+
+            return `<div id="maze-wrap-${uid}" class="flex flex-col items-center overflow-x-auto">
+                <table class="border-collapse">${trs}</table>
+                <div class="text-xs font-bold text-slate-500 mt-1">圖 ${figNum}　Figure ${figNum}</div>
+                <div class="no-print mt-1.5 flex flex-wrap items-center justify-center gap-2">
+                    <span class="text-xs font-extrabold ${st.merged ? 'text-emerald-600' : 'text-indigo-700'}">${tip}</span>
+                    ${bPath.length && !st.merged ? `<button type="button" onclick="clearMazeBack('${uid}')" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">清除倒推</button>` : ''}
+                    <button type="button" onclick="resetMaze('${uid}')" class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-bold">重走</button>
+                </div>
+            </div>`;
+        }
+
+        window.clickWallCell = function(uid, r, c) {
+            const st = mazeStore[uid];
+            if (!st || st.merged) return;
+            const { rows, cols, totalCheckpoints, checkpoints, openEdges } = st.data;
+            const eSet = new Set(openEdges);
+
+            const fi = st.fPath.findIndex(p => p[0]===r && p[1]===c);
+            if (fi !== -1) { st.fPath = st.fPath.slice(0, fi + 1); document.getElementById(`maze-wrap-${uid}`).outerHTML = renderWallMaze(uid); return; }
+            const bi = st.bPath.findIndex(p => p[0]===r && p[1]===c);
+            if (bi !== -1) { st.bPath = st.bPath.slice(0, bi + 1); document.getElementById(`maze-wrap-${uid}`).outerHTML = renderWallMaze(uid); return; }
+
+            const fh = st.fPath[st.fPath.length - 1];
+            if (r === rows - 1 && c === cols - 1 && !st.bPath.length) {
+                if (Math.abs(fh[0]-r)+Math.abs(fh[1]-c) === 1 && eSet.has(`${fh[0]},${fh[1]}|${r},${c}`)) st.fPath.push([r, c]);
+                else { st.bPath = [[r, c]]; toast('已啟動🔵藍色倒推線！由出口往回走！', '🔵'); }
+                document.getElementById(`maze-wrap-${uid}`).outerHTML = renderWallMaze(uid); return;
+            }
+            if (Math.abs(fh[0]-r)+Math.abs(fh[1]-c) === 1 && eSet.has(`${fh[0]},${fh[1]}|${r},${c}`)) {
+                if (totalCheckpoints > 0 && checkpoints[`${r},${c}`]) {
+                    const cnt = st.fPath.filter(p => checkpoints[`${p[0]},${p[1]}`]).length;
+                    if (checkpoints[`${r},${c}`] !== cnt + 1) { toast(`要按順序先經過數字 ${cnt + 1} 喔！`, '⚠️'); return; }
+                }
+                st.fPath.push([r, c]);
+                document.getElementById(`maze-wrap-${uid}`).outerHTML = renderWallMaze(uid); return;
+            }
+            if (st.bPath.length) {
+                const bh = st.bPath[st.bPath.length - 1];
+                if (Math.abs(bh[0]-r)+Math.abs(bh[1]-c) === 1 && eSet.has(`${bh[0]},${bh[1]}|${r},${c}`)) {
+                    if (totalCheckpoints > 0 && checkpoints[`${r},${c}`]) {
+                        const cntB = st.bPath.filter(p => checkpoints[`${p[0]},${p[1]}`]).length;
+                        if (checkpoints[`${r},${c}`] !== totalCheckpoints - cntB) { toast(`倒推要先找數字 ${totalCheckpoints - cntB} 喔！`, '⚠️'); return; }
+                    }
+                    st.bPath.push([r, c]);
+                    document.getElementById(`maze-wrap-${uid}`).outerHTML = renderWallMaze(uid); return;
+                }
+            }
+            toast('粗黑線是牆壁不可穿過，請點相鄰通道格！', '🧱');
+        };
+
+        // =========================================================================
+        // 26 TOPIC GENERATORS (T1 - T26)
+        // =========================================================================
+        function genTopic(tid, uid, qNum, secOv = null) {
+            const sec = secOv || TOPICS.find(t => t.id === tid).sec;
+            const marks = sec === 'A' ? 4 : (sec === 'B' ? 5 : 7);
+            const base = { uid, qNum, topicId: tid, sec, marks };
+
+            switch (tid) {
+                case 1: { // Scattered Shapes
+                    const mode = pick(['quad', 'square', 'triangle']);
+                    const targetCnt = difficulty === 'warmup' ? rnd(8, 11) : (difficulty === 'standard' ? rnd(11, 15) : rnd(14, 17));
+                    const items = [];
+                    let tZh, tEn, tip;
+                    if (mode === 'quad') {
+                        tZh = '四邊形'; tEn = 'quadrilaterals';
+                        for (let i=0;i<targetCnt;i++) items.push({ k: pick(['sq','rect','rhom','para']) });
+                        for (let i=0;i<5;i++) items.push({ k: pick(['pent','tri','hex']) });
+                        tip = '只要由 4 條直邊圍成（正方形、長方形、菱形、平行四邊形）都屬於四邊形！小心別數 5 條邊的五邊形。';
+                    } else if (mode === 'square') {
+                        tZh = '正方形'; tEn = 'squares';
+                        for (let i=0;i<targetCnt;i++) items.push({ k: 'sq' });
+                        for (let i=0;i<(difficulty==='warmup'?3:5);i++) items.push({ k: pick(['rect','rhom','pent']) });
+                        tip = '斜放的正方形也是正方形，但長方形、菱形和五邊形都不是正方形！';
+                    } else {
+                        tZh = '三角形'; tEn = 'triangles';
+                        for (let i=0;i<targetCnt;i++) items.push({ k: pick(['tri','rtri']) });
+                        for (let i=0;i<5;i++) items.push({ k: pick(['pie','rhom','pent']) });
+                        tip = '三角形必須由 3 條直邊圍成，帶彎邊的扇形不算三角形！';
+                    }
+                    const slots = [];
+                    for (let r=0;r<4;r++) for (let c=0;c<6;c++) slots.push({ x: 42+c*68+rnd(-7,7), y: 36+r*52+rnd(-6,6), rot: rnd(0,350) });
+                    const used = shuf(slots);
+                    let gHtml = '';
+                    shuf(items).forEach((it, idx) => {
+                        const s = used[idx], gid = `${uid}_s${idx}`;
+                        const pMap = {
+                            sq: `<rect x="-14" y="-14" width="28" height="28" fill="#FFF" stroke="#0F172A" stroke-width="2.2"/>`,
+                            rect: `<rect x="-21" y="-11" width="42" height="22" fill="#FFF" stroke="#0F172A" stroke-width="2.2"/>`,
+                            rhom: `<polygon points="0,-12 22,0 0,12 -22,0" fill="#FFF" stroke="#0F172A" stroke-width="2.2"/>`,
+                            para: `<polygon points="-12,-11 20,-11 12,11 -20,11" fill="#FFF" stroke="#0F172A" stroke-width="2.2"/>`,
+                            pent: `<polygon points="0,-16 15,-5 9,14 -9,14 -15,-5" fill="#FFF" stroke="#0F172A" stroke-width="2.2"/>`,
+                            hex: `<polygon points="-8,-14 8,-14 16,0 8,14 -8,14 -16,0" fill="#FFF" stroke="#0F172A" stroke-width="2.2"/>`,
+                            tri: `<polygon points="0,-17 16,13 -16,13" fill="#FFF" stroke="#0F172A" stroke-width="2.2"/>`,
+                            rtri: `<polygon points="-14,-15 -14,14 17,14" fill="#FFF" stroke="#0F172A" stroke-width="2.2"/>`,
+                            pie: `<path d="M -14,11 L 0,-16 L 14,11 Q 0,20 -14,11 Z" fill="#FFF" stroke="#0F172A" stroke-width="2.2"/>`
+                        };
+                        gHtml += `<g id="${gid}" class="countable-shape" onclick="toggleStrike('${gid}')" transform="translate(${s.x},${s.y})">
+                            <g transform="rotate(${s.rot})">${pMap[it.k]}</g>
+                            <line class="st-ln hidden" x1="-15" y1="-15" x2="15" y2="15" stroke="#DC2626" stroke-width="2.8"/>
+                            <text class="st-tx hidden" x="0" y="5" text-anchor="middle" font-size="13" font-weight="900" fill="#DC2626"></text>
+                        </g>`;
+                    });
+                    return { ...base, inputType: 'number', unitZh: '個',
+                        zh: `圖 ${qNum} 中有多少個${tZh}？`, en: `How many ${tEn} are there in Figure ${qNum}?`,
+                        svg: `<div class="flex flex-col items-center"><svg viewBox="0 0 455 230" class="w-full max-w-lg bg-white rounded-2xl border border-slate-300">${gHtml}</svg><div class="text-xs font-bold text-slate-500 mt-1">圖 ${qNum}　Figure ${qNum}</div><p class="no-print text-xs text-indigo-700 font-bold mt-1">👆 點擊圖形可自動標上 1, 2, 3… 並劃掉，防漏數！</p></div>`,
+                        answer: String(targetCnt), explanation: `<strong>【邊標號邊劃掉】</strong>：共有 <strong>${targetCnt}</strong> 個${tZh}。${tip}` };
+                }
+
+                case 2: { // Queue Rank Deduction
+                    const tot = difficulty === 'warmup' ? 9 : rnd(10, 12);
+                    let sqF = rnd(3, tot - 2);
+                    if (sqF * 2 === tot + 1) sqF++;
+                    const frontLeft = Math.random() < 0.5;
+                    const twoItems = difficulty !== 'warmup' && Math.random() < 0.65;
+                    let trF = sqF;
+                    while (twoItems && trF === sqF) trF = rnd(2, tot - 1);
+                    const targetF = twoItems ? trF : sqF;
+                    const ans = tot - targetF + 1;
+                    const step = Math.min(34, Math.floor(410 / tot)), sx = (450 - (tot - 1) * step) / 2;
+                    let sSvg = '';
+                    for (let i = 1; i <= tot; i++) {
+                        const pF = frontLeft ? i : (tot - i + 1), cx = sx + (i - 1) * step;
+                        if (pF === sqF) sSvg += `<rect x="${cx-10}" y="20" width="20" height="20" fill="#FEF08A" stroke="#0F172A" stroke-width="2.3"/>`;
+                        else if (twoItems && pF === trF) sSvg += `<polygon points="${cx},19 ${cx+11},40 ${cx-11},40" fill="#BAE6FD" stroke="#0F172A" stroke-width="2.3"/>`;
+                        else sSvg += `<circle cx="${cx}" cy="30" r="10" fill="#FFF" stroke="#0F172A" stroke-width="2.1"/>`;
+                    }
+                    const fDir = frontLeft ? '左邊' : '右邊', bDir = frontLeft ? '右邊' : '左邊';
+                    return { ...base, inputType: 'number', prefixZh: '第', unitZh: '個',
+                        zh: twoItems ? `圖 ${qNum} 中正方形是從前面數起的第 ${sqF} 個，那麼三角形是從後面數起的第幾個？` : `圖 ${qNum} 中正方形是從前面數起的第 ${sqF} 個，那麼它是從後面數起的第幾個？`,
+                        en: twoItems ? `In Figure ${qNum}, the square is the ${sqF}th from the front. What is the rank of the triangle from the back?` : `In Figure ${qNum}, the square is the ${sqF}th from the front. What is its rank from the back?`,
+                        svg: `<div class="flex flex-col items-center"><svg viewBox="0 0 450 60" class="w-full max-w-md bg-white rounded-2xl border border-slate-300">${sSvg}</svg><div class="text-xs font-bold text-slate-500 mt-1">圖 ${qNum}　Figure ${qNum}</div></div>`,
+                        answer: String(ans), explanation: `<strong>【先找哪邊是前面】</strong>：由<strong>${fDir}</strong>數起正方形才是第 ${sqF} 個，所以<strong>${bDir}是後面</strong>！改由${bDir}數起答案是第 <strong>${ans}</strong> 個。` };
+                }
+
+                case 3: { // Unknowns
+                    const m = pick([1, 2, 3]);
+                    let expr, ans, exp;
+                    if (m === 1) {
+                        const b = rnd(5, 9), c = difficulty === 'warmup' ? rnd(12, 17) : rnd(15, 26);
+                        ans = c - b; expr = `? + ${b} = ${c}`; exp = `加減互逆：<code>${c} - ${b} = ${ans}</code>。`;
+                    } else if (m === 2) {
+                        const c = rnd(14, 25), d = rnd(6, 13), a = c + d;
+                        ans = d; expr = `${a} - ? = ${c}`; exp = `求減數用大數減剩數：<code>${a} - ${c} = ${ans}</code>。`;
+                    } else {
+                        const b = rnd(7, 14), c = rnd(12, 19);
+                        ans = b + c; expr = `? - ${b} = ${c}`; exp = `問號在減號最前面是原本的大數，用加法還原：<code>${c} + ${b} = ${ans}</code>！`;
+                    }
+                    return { ...base, inputType: 'number', zh: `<span class="font-mono text-xl font-black">${expr}</span>`, en: `Find '?': ${expr}`, svg: '', answer: String(ans), explanation: exp };
+                }
+
+                case 4: { // 2-Step Add/Sub
+                    const a = rnd(21, 36), b = rnd(8, 15), c = rnd(9, 17), subFirst = Math.random() < 0.5;
+                    const ans = subFirst ? (a - b + c) : (a + b - c);
+                    const expr = subFirst ? `${a} - ${b} + ${c} = ?` : `${a} + ${b} - ${c} = ?`;
+                    return { ...base, inputType: 'number', zh: `<span class="font-mono text-xl font-black">${expr}</span>`, en: `Calculate: ${expr}`, svg: '', answer: String(ans),
+                        explanation: `分兩步由左至右算：第一步得 <code>${subFirst ? a-b : a+b}</code>，第二步得出 <strong>${ans}</strong>。` };
+                }
+
+                case 5: { // Fill + / -
+                    const t = difficulty === 'challenge' ? rnd(30, 50) : rnd(11, 22);
+                    const op1 = pick(['+','-']), op2 = pick(['+','-']), b = rnd(3, 9), d = rnd(4, 9);
+                    const a = op1 === '+' ? t - b : t + b, c = op2 === '+' ? t - d : t + d;
+                    if (a <= 2 || c <= 2 || (op1==='+' && op2==='+' && a===c)) return genTopic(5, uid, qNum, secOv);
+                    return { ...base, inputType: 'ops_eq', parts: [a, b, c, d],
+                        zh: `在橫線上填上「+」或「-」使算式成立。`, en: `Fill '+' or '-' to make the equation valid.`, svg: '',
+                        answer: `${op1},${op2}`, explanation: `左邊 <code>${a} ${op1} ${b} = ${t}</code>，右邊 <code>${c} ${op2} ${d} = ${t}</code>，兩邊都等於 <strong>${t}</strong>！` };
+                }
+
+                case 6: { // Greatest Number / Greatest Odd / 5-Number Sort (2021 Q6)
+                    const mode = difficulty === 'warmup' ? pick(['max', 'sort5']) : pick(['odd', 'max', 'sort5']);
+                    if (mode === 'sort5') {
+                        const pool = new Set();
+                        while (pool.size < 5) pool.add(difficulty === 'warmup' ? rnd(11, 49) : rnd(105, 899));
+                        const raw = Array.from(pool), sorted = [...raw].sort((a,b)=>a-b);
+                        return { ...base, inputType: 'slots_n', slotCount: 5,
+                            zh: `把以下五個數<strong>由小至大</strong>排列出來：<div class="mt-1 font-mono text-lg font-black text-indigo-900">${raw.join(' 、 ')}</div>`,
+                            en: `Arrange these 5 numbers from smallest to greatest: ${raw.join(', ')}`, svg: '',
+                            answer: sorted.join(','), explanation: `由小至大依序比較最高位：<strong>${sorted.join(' < ')}</strong>。` };
+                    } else if (mode === 'odd') {
+                        const ans = rnd(5, 8)*100 + rnd(15, 44)*2 + 1;
+                        const opts = shuf([ans, ans - rnd(12,40)*2, ans - rnd(50,90)*2, ans + rnd(25,70)*2 + 1, ans + rnd(5,20)*2 + 1]);
+                        return { ...base, inputType: 'choice', options: opts.map(String),
+                            zh: `圈出以下<strong>最大的奇數（單數）</strong>。`, en: `Circle the greatest odd number.`, svg: '',
+                            answer: String(ans), explanation: `<strong>【先刪雙數，再比大小】</strong>：淘汰個位 0,2,4,6,8 的雙數後，最大的單數是 <strong>${ans}</strong>！` };
+                    } else {
+                        const lead = rnd(4, 8), ans = lead*1000 + rnd(420, 880);
+                        const opts = shuf([ans, lead*1000 + rnd(110, 390), (lead-2)*1000 + rnd(500,900), rnd(700, 990), rnd(88, 99)]);
+                        return { ...base, inputType: 'choice', options: opts.map(String),
+                            zh: `圈出以下<strong>最大</strong>的一個數。`, en: `Circle the greatest number.`, svg: '',
+                            answer: String(ans), explanation: `<strong>【先比位數】</strong>：四位數最大，同為 ${lead} 千開頭再比百位，最大是 <strong>${ans}</strong>。` };
+                    }
+                }
+
+                case 7: { // Basic Arithmetic Sequence
+                    const desc = difficulty !== 'warmup' && Math.random() < 0.4;
+                    const stp = difficulty === 'warmup' ? rnd(2, 3) : rnd(3, 6), s0 = desc ? rnd(48, 68) : rnd(5, 16);
+                    const seq = Array.from({length: 7}, (_, i) => desc ? s0 - i*stp : s0 + i*stp), bi = rnd(4, 5);
+                    return { ...base, inputType: 'number',
+                        zh: `按規律在橫線填上適當的數：<div class="mt-2 font-mono text-xl font-black text-indigo-900">${seq.map((v,i)=>i===bi?'____':v).join('　')}</div>`,
+                        en: `Find the missing number in the pattern.`, svg: '',
+                        answer: String(seq[bi]), explanation: `每次固定<strong>${desc?`減 ${stp}`:`加 ${stp}`}</strong>，答案為 <strong>${seq[bi]}</strong>。` };
+                }
+
+                case 8: { // 6x8 6-Checkpoint Wall Maze
+                    const tpls = [
+                        { p: [[0,0],[0,1],[0,2],[0,3],[0,4],[1,4],[1,3],[1,2],[1,1],[1,0],[2,0],[3,0],[3,1],[3,2],[4,2],[5,2],[5,3],[4,3],[3,3],[2,3],[2,4],[2,5],[1,5],[0,5],[0,6],[0,7],[1,7],[2,7],[3,7],[3,6],[3,5],[4,5],[5,5],[5,6],[5,7]], idx: [4,10,16,20,25,30] },
+                        { p: [[0,0],[1,0],[2,0],[2,1],[1,1],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[3,2],[3,1],[4,1],[5,1],[5,2],[5,3],[5,4],[4,4],[3,4],[2,4],[1,4],[1,5],[1,6],[0,6],[0,7],[1,7],[2,7],[2,6],[3,6],[4,6],[4,7],[5,7]], idx: [3,8,14,19,25,29] }
+                    ];
+                    const t = pick(tpls), cps = {};
+                    t.idx.forEach((pi, i) => cps[`${t.p[pi][0]},${t.p[pi][1]}`] = i + 1);
+                    const mData = buildSpanningWallMaze(6, 8, t.p, cps, 6, qNum);
+                    mazeStore[uid] = { type: 'wall', data: mData, fPath: [[0,0]], bPath: [], merged: false };
+                    return { ...base, inputType: 'maze_wall', mazeData: mData,
+                        zh: `由圖 ${qNum} 迷宮入口（左上 →）順著「<strong>1 → 2 → 3 → 4 → 5 → 6</strong>」次序連線到右下出口（→）。`,
+                        en: `Draw a path from top-left (→) passing 1, 2, 3, 4, 5, 6 in order to bottom-right (→).`,
+                        svg: renderWallMaze(uid), answer: 'MAZE_OK',
+                        explanation: `<strong>【分段連橋＋出口倒推】</strong>：依次把 入口→1→2→3→4→5→6→出口 分段接通即可避開死胡同！` };
+                }
+
+                case 9: { // 3D Isometric Cubes
+                    const R = difficulty === 'challenge' ? 4 : 3, C = 3;
+                    const maxH = difficulty === 'warmup' ? 2 : (difficulty === 'standard' ? 3 : 4);
+                    const g = Array.from({length: R}, () => Array(C).fill(0));
+                    let tot = 0; const colsList = [];
+                    for (let r=0;r<R;r++) for (let c=0;c<C;c++) {
+                        let ceil = maxH;
+                        if (r>0) ceil = Math.min(ceil, g[r-1][c]);
+                        if (c>0) ceil = Math.min(ceil, g[r][c-1]);
+                        g[r][c] = rnd((r===0&&c===0)?maxH:((r+c<=2)?Math.min(1,ceil):0), ceil);
+                        tot += g[r][c]; if (g[r][c]>0) colsList.push(g[r][c]);
+                    }
+                    if (tot < (difficulty==='warmup'?7:(difficulty==='standard'?11:15))) return genTopic(9, uid, qNum, secOv);
+                    const ux = 23, uy = 13.5, uz = 24, ox = 160, oy = 118;
+                    let cSvg = '';
+                    for (let r=0;r<R;r++) for (let c=0;c<C;c++) for (let z=0;z<g[r][c];z++) {
+                        const cx = ox + (c-r)*ux, cy = oy + (c+r)*uy - z*uz;
+                        cSvg += `<g stroke="#0F172A" stroke-width="1.8" stroke-linejoin="round">
+                            <polygon points="${cx-ux},${cy-uz+uy} ${cx},${cy-uz+2*uy} ${cx},${cy+2*uy} ${cx-ux},${cy+uy}" fill="#FFF"/>
+                            <polygon points="${cx},${cy-uz+2*uy} ${cx+ux},${cy-uz+uy} ${cx+ux},${cy+uy} ${cx},${cy+2*uy}" fill="#CBD5E1"/>
+                            <polygon points="${cx},${cy-uz} ${cx+ux},${cy-uz+uy} ${cx},${cy-uz+2*uy} ${cx-ux},${cy-uz+uy}" fill="#E2E8F0"/>
+                        </g>`;
+                    }
+                    return { ...base, inputType: 'number', unitZh: '個',
+                        zh: `圖 ${qNum} 中有多少個正方體？`, en: `How many cubes are there in Figure ${qNum}?`,
+                        svg: `<div class="flex flex-col items-center"><svg viewBox="0 0 315 225" class="w-60 bg-white rounded-2xl border border-slate-300">${cSvg}</svg><div class="text-xs font-bold text-slate-500 mt-1">圖 ${qNum}　Figure ${qNum}</div></div>`,
+                        answer: String(tot), explanation: `<strong>【數高樓標層數法】</strong>：在每個最頂屋頂寫上層數再相加：<code>${colsList.join(' + ')} = ${tot}</code> 個！` };
+                }
+
+                case 10: { // Balance Scales Lightest to Heaviest
+                    const [L, M, H] = shuf(['□', '○', '⬡']);
+                    const cancel = difficulty !== 'warmup';
+                    const L1 = cancel ? [L, L, H] : [H], R1 = cancel ? [M, H] : [L, L, L];
+                    const L2 = cancel ? [M, L, M] : [M, M, M], R2 = cancel ? [H, M] : [H, H];
+                    orderClickStore[uid] = [];
+                    return { ...base, inputType: 'order_shapes3', shapeChoices: ['□', '○', '⬡'],
+                        zh: `根據圖 ${qNum}，<strong>由輕至重</strong>依序點選排列 □、○ 和 ⬡。`,
+                        en: `According to Figure ${qNum}, arrange □, ○ and ⬡ from the lightest to the heaviest.`,
+                        svg: renderTwoScalesSvg(qNum, L1, R1, L2, R2), answer: `${L},${M},${H}`,
+                        explanation: cancel
+                            ? `<strong>【兩邊同物抵銷法】</strong>：左天平兩邊拿走 ${H} 得 <code>2個${L} = 1個${M}</code>（${M}>${L}）；右天平兩邊拿走 ${M} 得 <code>${M}+${L} = ${H}</code>（${H}最重）！由輕至重：<strong>${L} , ${M} , ${H}</strong>。`
+                            : `左天平 <code>1個${H} = 3個${L}</code>；右天平 <code>1個${M} = 2個${L}</code>。由輕至重：<strong>${L} , ${M} , ${H}</strong>。` };
+                }
+
+                case 11: { // Bring-Sign-Along Smart Calc
+                    const u = rnd(3, 9), a = rnd(3, 6)*10 + u, c = rnd(1, 2)*10 + u, b = rnd(15, 28), ans = a - c + b;
+                    return { ...base, inputType: 'number',
+                        zh: `<span class="font-mono text-xl font-black">${a} + ${b} - ${c} = ?</span>`, en: `Calculate: ${a} + ${b} - ${c}`, svg: '',
+                        answer: String(ans), explanation: `<strong>【帶符號搬家】</strong>：先算同尾數 <code>${a} - ${c} = ${a-c}</code>，再加 ${b} 得 <strong>${ans}</strong>！` };
+                }
+
+                case 12: { // Equation Balancing
+                    const a = rnd(6, 9)*10, b = rnd(1, 3)*10, tot = a - b, c = rnd(14, tot - 12), ans = tot - c;
+                    return { ...base, inputType: 'number',
+                        zh: `<span class="font-mono text-xl font-black">${a} - ${b} = □ + ${c}</span>`, en: `Find the number in the box: ${a} - ${b} = □ + ${c}`, svg: '',
+                        answer: String(ans), explanation: `左邊 <code>${a} - ${b} = ${tot}</code>，右邊方格填 <code>${tot} - ${c} = ${ans}</code>。` };
+                }
+
+                case 13: { // Horizontal Carry Cryptarithm
+                    const t1 = rnd(2, 5), u1 = rnd(4, 8), t2 = rnd(1, 2), d1 = rnd(10 - u1, 9);
+                    const sum = (t1*10 + u1) + (t2*10 + d1), sumOnes = sum % 10, d2 = Math.floor(sum / 10);
+                    return { ...base, inputType: 'digits2_carry', template: { t1, u1, t2, sumOnes },
+                        zh: `在方格內填上適當的數字使算式成立。`, en: `Fill the boxes with appropriate digits.`, svg: '',
+                        answer: `${d1},${d2}`,
+                        explanation: `<strong>【進位陷阱】</strong>：個位 <code>${u1} + □</code> 變成 ${sumOnes}，進位成 <code>1${sumOnes}</code>，第一格填 <strong>${d1}</strong>；十位加進位 1：<code>${t1} + ${t2} + 1 = ${d2}</code>！` };
+                }
+
+                case 14: { // Square Matrix / Tree Intervals / Queue Total
+                    const m = rnd(1, 3);
+                    if (m === 1) {
+                        const unit = rnd(3, 6), d1 = 2 * unit, s2 = rnd(3, 5), e2 = rnd(8, 10), ans = (e2 - s2) * unit;
+                        return { ...base, inputType: 'number', unitZh: '米',
+                            zh: `一排樹相鄰距離相同。第 1 棵到第 3 棵距離 ${d1} 米，那麼第 ${s2} 棵到第 ${e2} 棵距離多少米？`,
+                            en: `Equally spaced trees: 1st to 3rd is ${d1}m. Distance from ${s2}th to ${e2}th tree?`, svg: '',
+                            answer: String(ans), explanation: `<strong>【間隔數＝大號減小號】</strong>：1 到 3 有 <code>3-1=2</code> 格（每格 ${unit} 米）；${s2} 到 ${e2} 有 <code>${e2-s2}</code> 格，共 <strong>${ans}</strong> 米！` };
+                    } else if (m === 2) {
+                        const f = rnd(1, 2), b = rnd(1, 2), side = f + 1 + b, ans = side * side;
+                        return { ...base, inputType: 'number', unitZh: '人',
+                            zh: `小朋友排成<strong>正方形方陣</strong>，小艾前面有 ${f} 人、後面有 ${b} 人，整個方陣共有多少人？`,
+                            en: `In a square array, ${f} in front of Amy and ${b} behind her. Total children?`, svg: '',
+                            answer: String(ans), explanation: `一列有 <code>${f} + 1(小艾) + ${b} = ${side}</code> 人，正方形方陣 ${side} 列共 <strong>${ans}</strong> 人！` };
+                    } else {
+                        const f = rnd(3, 6), bk = rnd(4, 7), ans = f + 1 + bk;
+                        return { ...base, inputType: 'number', unitZh: '人',
+                            zh: `小朋友排成一行，小艾前面有 ${f} 人，後面有 ${bk} 人，這一行共有多少人？`,
+                            en: `${f} children in front of Amy and ${bk} behind her. How many children in total?`, svg: '',
+                            answer: String(ans), explanation: `別忘記加小艾自己 1 人：<code>${f} + 1 + ${bk} = ${ans}</code> 人！` };
+                    }
+                }
+
+                case 15: { // Advanced Sequences
+                    const k = difficulty === 'warmup' ? 'alt' : pick(['alt', 'inc', 'jump']);
+                    if (k === 'alt') {
+                        const d1 = rnd(2, 4), d2 = d1 + rnd(1, 3), seq = [rnd(3, 8)];
+                        for (let i=0;i<6;i++) seq.push(seq[i] + (i%2===0 ? d1 : d2));
+                        return { ...base, inputType: 'number',
+                            zh: `找出規律填橫線：<div class="mt-2 font-mono text-xl font-black text-indigo-900">${seq.slice(0,6).join('　')}　____</div>`,
+                            en: `Find the next number in the sequence.`, svg: '', answer: String(seq[6]),
+                            explanation: `相鄰差為 <code>+${d1}、+${d2}</code> 交替出現，下一數是 <code>${seq[5]} + ${d1} = ${seq[6]}</code>。` };
+                    } else if (k === 'inc') {
+                        const seq = [rnd(2, 6)];
+                        for (let i=1;i<=5;i++) seq.push(seq[seq.length-1] + i*2);
+                        return { ...base, inputType: 'number',
+                            zh: `找出規律填橫線：<div class="mt-2 font-mono text-xl font-black text-indigo-900">${seq.slice(0,5).join('　')}　____</div>`,
+                            en: `Find the next number in the sequence.`, svg: '', answer: String(seq[5]),
+                            explanation: `樓梯遞增差：<code>+2, +4, +6, +8, +10</code>，所以 <code>${seq[4]} + 10 = ${seq[5]}</code>！` };
+                    } else {
+                        const s1 = rnd(2, 5), st1 = rnd(2, 3), s2 = rnd(16, 22), st2 = rnd(1, 2), seq = [];
+                        for (let i=0;i<4;i++) { seq.push(s1 + i*st1); seq.push(s2 - i*st2); }
+                        return { ...base, inputType: 'number',
+                            zh: `找出規律填橫線：<div class="mt-2 font-mono text-xl font-black text-indigo-900">${seq.map((v,i)=>i===6?'____':v).join('　')}</div>`,
+                            en: `Find the missing number in the pattern.`, svg: '', answer: String(seq[6]),
+                            explanation: `<strong>【隔項青蛙跳】</strong>：單數位置第 1,3,5,7 個每次 <code>+${st1}</code>（${seq[0]}→${seq[2]}→${seq[4]}→<strong>${seq[6]}</strong>）！` };
+                    }
+                }
+
+                case 16: { // Bottom-Up Grid Coordinates
+                    const R = 5, C = 6, trR = rnd(0, 1), trC = rnd(0, 1), sqR = rnd(2, 4), sqC = rnd(2, 5);
+                    const rNum = r => R - r, cNum = c => c + 1;
+                    let gSvg = '';
+                    for (let r=0;r<R;r++) for (let c=0;c<C;c++) {
+                        const x = 16 + c*36, y = 12 + r*32;
+                        gSvg += `<rect x="${x}" y="${y}" width="36" height="32" fill="#FFF" stroke="#0F172A" stroke-width="1.7"/>`;
+                        if (r===trR&&c===trC) gSvg += `<polygon points="${x+18},${y+6} ${x+28},${y+25} ${x+8},${y+25}" fill="#BAE6FD" stroke="#0F172A" stroke-width="2"/>`;
+                        if (r===sqR&&c===sqC) gSvg += `<rect x="${x+9}" y="${y+7}" width="18" height="18" fill="#FEF08A" stroke="#0F172A" stroke-width="2"/>`;
+                    }
+                    return { ...base, inputType: 'coord2',
+                        zh: `圖 ${qNum} 中，△ 的位置是<strong>第 ${rNum(trR)} 行第 ${cNum(trC)} 個</strong>，那麼 □ 的位置是第幾行第幾個？`,
+                        en: `In Figure ${qNum}, △ is at Row ${rNum(trR)}, ${cNum(trC)}th box. Where is □?`,
+                        svg: `<div class="flex flex-col items-center"><svg viewBox="0 0 250 184" class="w-56 bg-white rounded-2xl border border-slate-300">${gSvg}</svg><div class="text-xs font-bold text-slate-500 mt-1">圖 ${qNum}　Figure ${qNum}</div></div>`,
+                        answer: `${rNum(sqR)},${cNum(sqC)}`,
+                        explanation: `<strong>【先由 △ 推方向】</strong>：△ 在上方卻叫第 ${rNum(trR)} 行，代表行數是<strong>由下往上</strong>數！因此 □ 在<strong>第 ${rNum(sqR)} 行 第 ${cNum(sqC)} 個</strong>。` };
+                }
+
+                case 17: { // Overlapping Composite Shapes
+                    const v = pick(['tri13', 'sq14', 'sq9']);
+                    if (v === 'tri13') {
+                        return { ...base, inputType: 'number', unitZh: '個',
+                            zh: `圖 ${qNum} 中共有多少個三角形？`, en: `How many triangles are there in Figure ${qNum}?`,
+                            svg: `<div class="flex flex-col items-center"><svg viewBox="0 0 230 185" class="w-52 bg-white rounded-2xl border border-slate-300">
+                                <polygon points="115,16 25,166 205,166" fill="none" stroke="#0F172A" stroke-width="2.3"/>
+                                <line x1="85" y1="66" x2="145" y2="66" stroke="#0F172A" stroke-width="2"/><line x1="55" y1="116" x2="175" y2="116" stroke="#0F172A" stroke-width="2"/>
+                                <line x1="85" y1="66" x2="145" y2="166" stroke="#0F172A" stroke-width="2"/><line x1="55" y1="116" x2="85" y2="166" stroke="#0F172A" stroke-width="2"/>
+                                <line x1="145" y1="66" x2="85" y2="166" stroke="#0F172A" stroke-width="2"/><line x1="175" y1="116" x2="145" y2="166" stroke="#0F172A" stroke-width="2"/>
+                            </svg><div class="text-xs font-bold text-slate-500 mt-1">圖 ${qNum}　Figure ${qNum}</div></div>`,
+                            answer: '13', explanation: `<strong>【按大小分類數】</strong>：1層小三角 9 個 ＋ 2層中三角 3 個 ＋ 3層最大外框 1 個 ＝ <strong>13</strong> 個！` };
+                    } else if (v === 'sq14') {
+                        let lns = '';
+                        for (let i=0;i<=3;i++) { lns += `<line x1="28" y1="${20+i*42}" x2="154" y2="${20+i*42}" stroke="#0F172A" stroke-width="2.2"/><line x1="${28+i*42}" y1="20" x2="${28+i*42}" y2="146" stroke="#0F172A" stroke-width="2.2"/>`; }
+                        return { ...base, inputType: 'number', unitZh: '個',
+                            zh: `圖 ${qNum} 中共有多少個正方形？`, en: `How many squares are there in Figure ${qNum}?`,
+                            svg: `<div class="flex flex-col items-center"><svg viewBox="0 0 182 166" class="w-48 bg-white rounded-2xl border border-slate-300">${lns}</svg><div class="text-xs font-bold text-slate-500 mt-1">圖 ${qNum}　Figure ${qNum}</div></div>`,
+                            answer: '14', explanation: `<strong>【九宮格口訣 9+4+1】</strong>：1格有 9 個 ＋ 4格田字有 4 個 ＋ 9格大外框 1 個 ＝ <strong>14</strong> 個！` };
+                    } else {
+                        return { ...base, inputType: 'number', unitZh: '個',
+                            zh: `圖 ${qNum} 中共有多少個正方形？`, en: `How many squares are there in Figure ${qNum}?`,
+                            svg: `<div class="flex flex-col items-center"><svg viewBox="0 0 200 175" class="w-48 bg-white rounded-2xl border border-slate-300">
+                                <rect x="30" y="18" width="92" height="92" fill="none" stroke="#0F172A" stroke-width="2.2"/><line x1="76" y1="18" x2="76" y2="110" stroke="#0F172A" stroke-width="2"/><line x1="30" y1="64" x2="122" y2="64" stroke="#0F172A" stroke-width="2"/>
+                                <rect x="76" y="64" width="92" height="92" fill="none" stroke="#0F172A" stroke-width="2.2"/><line x1="122" y1="64" x2="122" y2="156" stroke="#0F172A" stroke-width="2"/><line x1="76" y1="110" x2="168" y2="110" stroke="#0F172A" stroke-width="2"/>
+                            </svg><div class="text-xs font-bold text-slate-500 mt-1">圖 ${qNum}　Figure ${qNum}</div></div>`,
+                            answer: '9', explanation: `小正方形共有 <code>4 + 4 - 1(重疊) = 7</code> 個，加左上、右下 2 個田字大正方形，共 <strong>9</strong> 個！` };
+                    }
+                }
+
+                case 18: { // Multi-term Pairing / 12-term Alternating
+                    if (Math.random() < 0.55) {
+                        const df = rnd(2, 4), pairs = 6, terms = [], cur = 25 + rnd(0, 3);
+                        for (let i=0;i<pairs;i++) { const a = cur - i*4; terms.push(`${a} - ${a-df}`); }
+                        return { ...base, inputType: 'number',
+                            zh: `<span class="font-mono text-base sm:text-xl font-black">${terms.join(' + ')} = ?</span>`,
+                            en: `Calculate: ${terms.join(' + ')}`, svg: '', answer: String(pairs * df),
+                            explanation: `<strong>【兩兩打包分組】</strong>：每兩個數括起來每組都等於 ${df}，共 ${pairs} 組得 <strong>${pairs*df}</strong>！` };
+                    } else {
+                        const p = pick([
+                            { s: '1 + 3 + 5 + 7 + 9 + 11 + 13 + 15 + 17 + 19', a: 100, e: '頭尾配成 5 對 20：<code>(1+19)+(3+17)+… = 100</code>' },
+                            { s: '2 + 4 + 6 + 8 + 12 + 14 + 16 + 18', a: 80, e: '頭尾配成 4 對 20：<code>(2+18)+(4+16)+(6+14)+(8+12) = 80</code>' }
+                        ]);
+                        return { ...base, inputType: 'number', zh: `<span class="font-mono text-base sm:text-xl font-black">${p.s} = ?</span>`, en: `Calculate: ${p.s}`, svg: '', answer: String(p.a), explanation: `<strong>【彩虹頭尾配對】</strong>：${p.e}！` };
+                    }
+                }
+
+                case 19: { // 3-Digit Permutations (Zero Trap) OR Insert-1-Digit
+                    const m = difficulty === 'challenge' ? pick(['zero', 'insert']) : pick(['perm6', 'insert']);
+                    if (m === 'insert') {
+                        const a = rnd(24, 47), bt = rnd(2, 5), bo = rnd(2, 9), fullB = bt*10 + bo, rhs = a + fullB;
+                        return { ...base, inputType: 'eq_insert', fixedLeft: a, rawMid: bt, fixedRight: rhs,
+                            zh: `在算式「<strong class="font-mono text-xl text-indigo-900">${a} ＋ ${bt} ＝ ${rhs}</strong>」中加上<strong>一個數字</strong>使算式成立（請填寫加字後中間的完整兩位數）。`,
+                            en: `Insert ONE digit into '${a} + ${bt} = ${rhs}' to make it valid.`, svg: '',
+                            answer: String(fullB), explanation: `算 <code>${rhs} - ${a} = ${fullB}</code>，在「${bt}」後面添上「${bo}」變成 <strong>${fullB}</strong> 即成立！` };
+                    } else if (m === 'zero') {
+                        const [d1, d2] = shuf([1,2,3,4,5,6,7,8,9]).slice(0,2).sort((a,b)=>a-b);
+                        const ans = [`${d1}0${d2}`, `${d1}${d2}0`, `${d2}0${d1}`, `${d2}${d1}0`];
+                        return { ...base, inputType: 'slots_n', slotCount: 4,
+                            zh: `把所有由 <strong>0、${d1}、${d2}</strong> 組成的<strong>三位數</strong>（不可重複），由小至大排列出來。`,
+                            en: `Arrange all 3-digit numbers formed by 0, ${d1}, ${d2} from smallest to greatest.`, svg: '',
+                            answer: ans.join(','), explanation: `<strong>【0 不能做百位陷阱】</strong>：只有 ${d1} 和 ${d2} 可排百位，共 4 個三位數：<strong>${ans.join(' < ')}</strong>！` };
+                    } else {
+                        const ds = shuf([1,2,3,4,5,6,7,8,9]).slice(0,3), [a,b,c] = [...ds].sort((x,y)=>x-y);
+                        const ans = [`${a}${b}${c}`,`${a}${c}${b}`,`${b}${a}${c}`,`${b}${c}${a}`,`${c}${a}${b}`,`${c}${b}${a}`];
+                        return { ...base, inputType: 'slots_n', slotCount: 6,
+                            zh: `把所有由 <strong>${ds.join('、')}</strong> 組成的三位數（不可重複），由小至大排列出來。`,
+                            en: `Arrange all 3-digit numbers formed by ${ds.join(', ')} from smallest to greatest.`, svg: '',
+                            answer: ans.join(','), explanation: `<strong>【固定百位火車頭法】</strong>：每個數字輪流做 2 次百位：<strong>${ans.join(' < ')}</strong>。` };
+                    }
+                }
+
+                case 20: { // Large Number Maze with Fake Backward Decoy Chains + Bidirectional!
+                    const isOdd = Math.random() < 0.55;
+                    const rows = isOdd ? 7 : 6, cols = isOdd ? 9 : 8;
+                    const start = isOdd ? 1 : 3, step = isOdd ? 2 : 3;
+                    const ruleName = isOdd ? '奇數／單數 (1, 3, 5, 7…)' : '3 的倍數 (3, 6, 9, 12…)';
+
+                    const tpl = isOdd ? {
+                        path: [[0,0],[0,1],[1,1],[2,1],[2,2],[2,3],[1,3],[1,4],[1,5],[2,5],[3,5],[3,4],[3,3],[4,3],[5,3],[5,4],[5,5],[5,6],[4,6],[4,7],[4,8]],
+                        trueEx: { side: 'right', idx: 4, r: 4, c: 8 },
+                        fakes: [
+                            { side: 'top', idx: 6, r: 0, c: 6, len: 3, easy: false },
+                            { side: 'right', idx: 1, r: 1, c: 8, len: 3, easy: false },
+                            { side: 'bottom', idx: 2, r: 6, c: 2, len: 3, easy: false },
+                            { side: 'bottom', idx: 7, r: 6, c: 7, len: 0, easy: true }
+                        ],
+                        branches: [[1, [[0,2],[0,3]]], [3, [[3,1],[4,1]]]]
+                    } : {
+                        path: [[0,0],[1,0],[2,0],[2,1],[2,2],[1,2],[1,3],[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[4,1],[5,1]],
+                        trueEx: { side: 'bottom', idx: 1, r: 5, c: 1 },
+                        fakes: [
+                            { side: 'right', idx: 0, r: 0, c: 7, len: 3, easy: false },
+                            { side: 'right', idx: 4, r: 4, c: 7, len: 3, easy: false },
+                            { side: 'bottom', idx: 5, r: 5, c: 5, len: 2, easy: false },
+                            { side: 'top', idx: 5, r: 0, c: 5, len: 0, easy: true }
+                        ],
+                        branches: [[0, [[0,1],[0,2]]], [8, [[2,5],[2,6]]]]
+                    };
+
+                    const grid = Array.from({length: rows}, () => Array(cols).fill(null));
+                    tpl.path.forEach(([r, c], i) => { grid[r][c] = start + i*step; });
+                    const exitCoords = new Set([`${tpl.trueEx.r},${tpl.trueEx.c}`, ...tpl.fakes.map(f=>`${f.r},${f.c}`)]);
+
+                    tpl.branches.forEach(([fIdx, cells]) => {
+                        const baseV = start + fIdx*step;
+                        cells.forEach(([br, bc], k) => { if (grid[br][bc] === null && !exitCoords.has(`${br},${bc}`)) grid[br][bc] = baseV + (k+1)*step; });
+                    });
+
+                    tpl.fakes.forEach(fe => {
+                        if (grid[fe.r][fe.c] !== null) return;
+                        if (fe.easy) { grid[fe.r][fe.c] = start + rnd(9, 16)*step + 1; return; }
+                        let curR = fe.r, curC = fe.c, curV = start + (tpl.path.length - rnd(-1, 3))*step;
+                        grid[curR][curC] = curV;
+                        for (let k=0; k<fe.len; k++) {
+                            const prevV = curV - step;
+                            const cands = shuf([[curR-1,curC],[curR+1,curC],[curR,curC-1],[curR,curC+1]]).filter(([nr,nc]) => {
+                                if (nr<0||nr>=rows||nc<0||nc>=cols||grid[nr][nc]!==null||exitCoords.has(`${nr},${nc}`)) return false;
+                                return ![[nr-1,nc],[nr+1,nc],[nr,nc-1],[nr,nc+1]].some(([ar,ac]) => ar>=0&&ar<rows&&ac>=0&&ac<cols&&grid[ar][ac]===prevV-step);
+                            });
+                            if (!cands.length) break;
+                            const [nr, nc] = cands[0];
+                            grid[nr][nc] = prevV; curR = nr; curC = nc; curV = prevV;
+                        }
+                    });
+
+                    for (let r=0;r<rows;r++) for (let c=0;c<cols;c++) if (grid[r][c]===null) {
+                        const bad = new Set();
+                        [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(([nr,nc]) => {
+                            if (nr>=0&&nr<rows&&nc>=0&&nc<cols&&grid[nr][nc]!==null) { bad.add(grid[nr][nc]+step); bad.add(grid[nr][nc]-step); }
+                        });
+                        let v = start + rnd(4, tpl.path.length+3)*step + (Math.random()<0.7?0:1);
+                        while (bad.has(v)) v += 2;
+                        grid[r][c] = v;
+                    }
+
+                    const exits = { top: [], right: [], bottom: [], left: [] };
+                    const allExits = [{ ...tpl.trueEx, isTrue: true }, ...tpl.fakes.map(f=>({...f, isTrue: false}))];
+                    allExits.forEach(e => exits[e.side].push(e.idx));
+
+                    const mData = { rows, cols, grid, startVal: start, stepVal: step, ruleName, solutionPath: tpl.path, exits, allExits, figNum: qNum };
+                    mazeStore[uid] = { type: 'num', data: mData, fPath: [[0,0]], bPath: [], elim: {}, merged: false };
+                    const seq5 = [0,1,2,3,4].map(i => start + i*step).join('、');
+
+                    return { ...base, inputType: 'maze_num', mazeData: mData,
+                        zh: `由圖 ${qNum} 入口（左上 →）順著「<strong>${seq5}、…</strong>」次序連線到其中一個出口。（只可走相鄰格，不可斜行）`,
+                        en: `Draw a line from top-left (→) in the order '${seq5}, ...' to one of the exits. (No diagonal moves.)`,
+                        svg: renderNumMaze(uid), answer: 'MAZE_OK',
+                        explanation: `<strong>【雙向夾擊破假出口陷阱】</strong>：先點出口箭咀淘汰假出口（注意假出口旁也有 2～3 步假倒推路！），由入口順走（🟠）配合真出口倒推（🔵）在中間會師接通！` };
+                }
+
+                case 21: { // ✨T21: Dual-Attribute Pattern + A-L Lookup Table
+                    const shapes = shuf([{ id: 'cir', zh: '圓形' }, { id: 'tri', zh: '三角形' }, { id: 'sq', zh: '正方形' }, { id: 'hrt', zh: '心形' }]);
+                    const fills = shuf([{ id: 'blk', zh: '黑色', hex: '#0F172A' }, { id: 'gry', zh: '灰色', hex: '#94A3B8' }, { id: 'wht', zh: '白色', hex: '#FFFFFF' }]);
+                    const drawGlyph = (shId, hex, cx, cy, sc = 1) => {
+                        const r = 12 * sc;
+                        if (shId === 'cir') return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${hex}" stroke="#0F172A" stroke-width="2.1"/>`;
+                        if (shId === 'tri') return `<polygon points="${cx},${cy-r} ${cx+r},${cy+r*0.88} ${cx-r},${cy+r*0.88}" fill="${hex}" stroke="#0F172A" stroke-width="2.1"/>`;
+                        if (shId === 'sq') return `<rect x="${cx-r*0.85}" y="${cy-r*0.85}" width="${r*1.7}" height="${r*1.7}" fill="${hex}" stroke="#0F172A" stroke-width="2.1"/>`;
+                        return `<path transform="translate(${cx},${cy}) scale(${sc*0.9})" d="M 0,12 C -14,2 -16,-8 -8,-12 C -3,-14 0,-9 0,-6 C 0,-9 3,-14 8,-12 C 16,-8 14,2 0,12 Z" fill="${hex}" stroke="#0F172A" stroke-width="2.1"/>`;
+                    };
+                    const letters = ['A','B','C','D','E','F','G','H','I','J','K','L'];
+                    const fixedFills = [{ id: 'blk', hex: '#0F172A' }, { id: 'gry', hex: '#94A3B8' }, { id: 'wht', hex: '#FFFFFF' }];
+                    const lookup = {};
+                    let li = 0, tblSvg = '';
+                    fixedFills.forEach((f, r) => {
+                        shapes.forEach((s, c) => {
+                            const ltr = letters[li++];
+                            lookup[`${f.id}|${s.id}`] = ltr;
+                            const x = 86 + c * 72, y = 72 + r * 36;
+                            tblSvg += `<rect x="${x}" y="${y}" width="72" height="36" fill="#FFF" stroke="#334155" stroke-width="1.5"/>
+                                <text x="${x+14}" y="${y+23}" font-size="13" font-weight="900" fill="#0F172A">${ltr}:</text>
+                                ${drawGlyph(s.id, f.hex, x+48, y+18, 0.82)}`;
+                        });
+                    });
+                    const blankIdx = rnd(6, 8);
+                    let seqSvg = '';
+                    for (let i = 0; i < 9; i++) {
+                        const cx = 38 + i * 48;
+                        if (i === blankIdx) seqSvg += `<rect x="${cx-15}" y="14" width="30" height="30" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="2" stroke-dasharray="4,3"/><text x="${cx}" y="35" text-anchor="middle" font-size="16" font-weight="900" fill="#B45309">?</text>`;
+                        else seqSvg += drawGlyph(shapes[i % 4].id, fills[i % 3].hex, cx, 29, 0.9);
+                        seqSvg += `<text x="${cx}" y="56" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64748B">${i+1}</text>`;
+                    }
+                    const ansSh = shapes[blankIdx % 4], ansFl = fills[blankIdx % 3], ansLtr = lookup[`${ansFl.id}|${ansSh.id}`];
+                    return { ...base, inputType: 'choice', options: letters,
+                        zh: `觀察圖 ${qNum} 上方的排列規律，第 ${blankIdx+1} 個位置的「?」應填哪一個圖案？（請點選代號表的<strong>英文字母 A–L</strong>）`,
+                        en: `Observe the pattern in Figure ${qNum}. Which letter (A–L) from the lookup table should replace '?'?`,
+                        svg: `<div class="flex flex-col items-center"><svg viewBox="0 0 460 188" class="w-full max-w-lg bg-white rounded-2xl border border-slate-300">${seqSvg}<line x1="20" y1="64" x2="440" y2="64" stroke="#CBD5E1" stroke-dasharray="4,4"/>${tblSvg}</svg><div class="text-xs font-bold text-slate-500 mt-1">圖 ${qNum}　Figure ${qNum}</div></div>`,
+                        answer: ansLtr,
+                        explanation: `<strong>【雙線拆解法：形狀、顏色分開數】</strong>：形狀 4 個一循環 → 第 ${blankIdx+1} 個是<strong>${ansSh.zh}</strong>；顏色 3 個一循環 → 第 ${blankIdx+1} 個是<strong>${ansFl.zh}</strong>；查表對應字母 <strong>${ansLtr}</strong>！` };
+                }
+
+                case 22: { // ✨T22: Equalizing Transfer 移多補少
+                    const it = pick([{ u: '本', n: '圖書', en: 'books' }, { u: '張', n: '貼紙', en: 'stickers' }, { u: '粒', n: '糖果', en: 'candies' }]);
+                    const give = difficulty === 'warmup' ? rnd(2, 4) : rnd(3, 7), bCnt = rnd(6, 14), aCnt = bCnt + give * 2;
+                    return { ...base, inputType: 'number', unitZh: it.u,
+                        zh: `小艾有 ${aCnt} ${it.u}${it.n}，小克有 ${bCnt} ${it.u}${it.n}。小艾要給小克多少${it.u}${it.n}，兩人的${it.n}才會<strong>一樣多</strong>？`,
+                        en: `Amy has ${aCnt} ${it.en} and Kirk has ${bCnt} ${it.en}. How many ${it.en} should Amy give Kirk so both have the same number?`, svg: '',
+                        answer: String(give),
+                        explanation: `<strong>【移多補少口訣：多出部分平分一半】</strong>：先算多出 <code>${aCnt} - ${bCnt} = ${give*2}</code> ${it.u}，平分一半（<code>${give} + ${give} = ${give*2}</code>），給 <strong>${give}</strong> ${it.u}兩人就一樣多！` };
+                }
+
+                case 23: { // ✨T23: Scale Quantitative Equivalence
+                    const k1 = difficulty === 'warmup' ? 2 : rnd(2, 3), k2 = difficulty === 'warmup' ? rnd(2, 3) : rnd(3, 5), ans = k1 * k2;
+                    return { ...base, inputType: 'number', unitZh: '個',
+                        zh: `根據圖 ${qNum} 的兩個平衡天平，<strong>1 個 ○</strong> 的重量等於多少個 <strong>☆</strong> 的重量？`,
+                        en: `According to Figure ${qNum}, the weight of 1 ○ is equal to how many ☆?`,
+                        svg: renderTwoScalesSvg(qNum, ['○'], Array(k1).fill('△'), ['△'], Array(k2).fill('☆')),
+                        answer: String(ans),
+                        explanation: `<strong>【換錢包代換法】</strong>：1 個 ○ 換 <strong>${k1} 個 △</strong>；每個 △ 換 <strong>${k2} 個 ☆</strong>，合共 <code>${Array(k1).fill(k2).join(' + ')} = ${ans}</code> 個 ☆！` };
+                }
+
+                case 24: { // ✨T24: Matchstick Geometry Split
+                    const tpls = [
+                        {
+                            vb: '0 0 280 155', zh: '在圖中虛線位置<strong>點擊加畫 1 枝火柴</strong>，使圖形<strong>增加 2 個正方形</strong>。', en: 'Add 1 matchstick so that the figure gains 2 squares.',
+                            fixed: [[45,30,140,30],[140,30,235,30],[45,125,140,125],[140,125,235,125],[45,30,45,125],[235,30,235,125]],
+                            slots: [{ id: 's1', c: [140,30,140,125], ok: true }, { id: 's2', c: [45,30,140,125], ok: false }, { id: 's3', c: [140,30,235,125], ok: false }, { id: 's4', c: [45,77,140,77], ok: false }],
+                            exp: '在長方形<strong>正中間直向加 1 枝火柴</strong>一分為二，左右同時變出 1 個正方形，共增加 2 個正方形！'
+                        },
+                        {
+                            vb: '0 0 250 215', zh: '圖中已有 3 個正方形。請<strong>點擊加畫 1 枝火柴</strong>，使圖形<strong>再增加 2 個正方形</strong>。', en: 'Add 1 matchstick so that the figure gains 2 more squares.',
+                            fixed: [[45,22,125,22],[125,22,205,22],[45,102,125,102],[125,102,205,102],[45,182,125,182],[125,182,205,182],[45,22,45,102],[45,102,45,182],[205,22,205,102],[205,102,205,182],[125,22,125,102]],
+                            slots: [{ id: 's1', c: [125,102,125,182], ok: true }, { id: 's2', c: [45,22,125,102], ok: false }, { id: 's3', c: [45,102,125,182], ok: false }, { id: 's4', c: [125,102,205,182], ok: false }],
+                            exp: '在<strong>下半部長方形正中間直向補 1 枝火柴</strong>合成田字格，立刻多出左下、右下 2 個小正方形！'
+                        },
+                        {
+                            vb: '0 0 230 165', zh: '在正方形內<strong>點擊加畫 1 枝火柴</strong>，使圖形<strong>增加 2 個三角形</strong>。', en: 'Add 1 matchstick to the square so that it gains 2 triangles.',
+                            fixed: [[60,22,170,22],[60,132,170,132],[60,22,60,132],[170,22,170,132]],
+                            slots: [{ id: 's1', c: [60,22,170,132], ok: true }, { id: 's2', c: [170,22,60,132], ok: true }, { id: 's3', c: [115,22,115,132], ok: false }, { id: 's4', c: [60,77,170,77], ok: false }],
+                            exp: '斜著連起正方形的<strong>對角線</strong>，1 枝火柴就能分成 2 個直角三角形！'
+                        }
+                    ];
+                    const tpl = pick(tpls);
+                    matchStore[uid] = { tpl, picked: null, figNum: qNum };
+                    return { ...base, inputType: 'matchstick', matchTpl: tpl,
+                        zh: `觀察圖 ${qNum}，${tpl.zh}`, en: `Observe Figure ${qNum}. ${tpl.en}`,
+                        svg: renderMatchstick(uid), answer: 'MATCH_OK', explanation: `<strong>【火柴棒一線兩用法】</strong>：${tpl.exp}` };
+                }
+
+                case 25: { // ✨T25: Borrow/Cancel & Repeated Addition
+                    if (Math.random() < 0.55) {
+                        const a = rnd(3, 7), big = rnd(a + 2, 13), mid = rnd(4, 9), sub = rnd(1, 3);
+                        const expr = `${a} - ${big} + ${mid} + ${big} - ${sub} = ?`, ans = a + mid - sub;
+                        return { ...base, inputType: 'number',
+                            zh: `<span class="font-mono text-xl font-black">${expr}</span>`, en: `Calculate: ${expr}`, svg: '', answer: String(ans),
+                            explanation: `<strong>【借還抵銷法】</strong>：開頭 <code>${a} - ${big}</code> 不夠減別慌！看到後面有 <code>+ ${big}</code>，一減一加<strong>直接抵銷劃掉</strong>，只算 <code>${a} + ${mid} - ${sub} = ${ans}</code>！` };
+                    } else {
+                        const sc = pick([
+                            { n: '隻小貓', en: 'kittens', p: '條腿', ep: 'legs', k: 4, u: '條', ic: '🐱' },
+                            { n: '輛單車', en: 'bicycles', p: '個輪子', ep: 'wheels', k: 2, u: '個', ic: '🚲' },
+                            { n: '隻海星', en: 'starfish', p: '隻觸手', ep: 'arms', k: 5, u: '隻', ic: '⭐' }
+                        ]);
+                        const q = rnd(5, 9), ans = q * sc.k;
+                        return { ...base, inputType: 'number', unitZh: sc.u,
+                            zh: `1 ${sc.n}有 ${sc.k} ${sc.p}，<strong>${q} ${sc.n}</strong>共有多少${sc.p}？`,
+                            en: `1 ${sc.en.slice(0,-1)} has ${sc.k} ${sc.ep}. How many ${sc.ep} do ${q} ${sc.en} have?`,
+                            svg: `<div class="text-center text-2xl py-1 select-none">${Array(q).fill(sc.ic).join(' ')}</div>`,
+                            answer: String(ans), explanation: `<strong>【同數連加兩兩打包】</strong>：${q} 個 ${sc.k} 相加 <code>${Array(q).fill(sc.k).join(' + ')} = ${ans}</code> ${sc.p}！` };
+                    }
+                }
+
+                case 26: { // ✨T26: Pure Corridor Maze
+                    const R = difficulty === 'warmup' ? 5 : 6, C = difficulty === 'warmup' ? 7 : 8;
+                    const vis = Array.from({length: R}, () => Array(C).fill(false));
+                    const path = [[0,0]]; vis[0][0] = true;
+                    let steps = 0;
+                    const dfs = (r, c) => {
+                        if (++steps > 2500) return false;
+                        if (r === R-1 && c === C-1) return path.length >= Math.floor(R*C*0.42);
+                        for (const [nr, nc] of shuf([[r-1,c],[r+1,c],[r,c-1],[r,c+1]])) {
+                            if (nr>=0 && nr<R && nc>=0 && nc<C && !vis[nr][nc]) {
+                                if (nr===R-1 && nc===C-1 && path.length < Math.floor(R*C*0.42)-1) continue;
+                                vis[nr][nc] = true; path.push([nr, nc]);
+                                if (dfs(nr, nc)) return true;
+                                path.pop(); vis[nr][nc] = false;
+                            }
+                        }
+                        return false;
+                    };
+                    if (!dfs(0,0)) {
+                        path.length = 0;
+                        for (let r=0;r<R;r++) {
+                            if (r%2===0) for (let c=0;c<C;c++) path.push([r,c]);
+                            else if (r<R-1) for (let c=C-1;c>=0;c--) path.push([r,c]);
+                            else path.push([r,C-1]);
+                        }
+                    }
+                    const mData = buildSpanningWallMaze(R, C, path, {}, 0, qNum);
+                    mazeStore[uid] = { type: 'wall', data: mData, fPath: [[0,0]], bPath: [], merged: false };
+                    return { ...base, inputType: 'maze_wall', mazeData: mData,
+                        zh: `由圖 ${qNum} 迷宮的左上入口（→）畫一條路線走到右下出口（→）。（不可穿過粗黑線牆壁）`,
+                        en: `Draw a path from top-left (→) to bottom-right (→) in Figure ${qNum}.`,
+                        svg: renderWallMaze(uid), answer: 'MAZE_OK',
+                        explanation: `<strong>【純通道迷宮雙向夾擊法】</strong>：遇到岔路先看死胡同，或由右下出口反向倒推回入口會合！` };
+                }
+            }
+        }
+
+        // =========================================================================
+        // INTERACTIVE RENDERERS (Strikeout, Matchstick, T20 Number Maze)
+        // =========================================================================
+        window.toggleStrike = function(gid) {
+            const g = document.getElementById(gid);
+            if (!g) return;
+            const ln = g.querySelector('.st-ln'), tx = g.querySelector('.st-tx'), svg = g.closest('svg');
+            if (g.classList.contains('struck')) {
+                g.classList.remove('struck'); ln.classList.add('hidden'); tx.classList.add('hidden');
+                svg.querySelectorAll('.countable-shape.struck .st-tx').forEach((t, i) => t.textContent = i + 1);
+            } else {
+                g.classList.add('struck'); ln.classList.remove('hidden');
+                tx.textContent = svg.querySelectorAll('.countable-shape.struck').length;
+                tx.classList.remove('hidden');
+            }
+        };
+
+        function drawStick(x1, y1, x2, y2, wood = '#B45309', head = '#78350F') {
+            const dx = x2-x1, dy = y2-y1, L = Math.hypot(dx, dy), p = 4.5;
+            const sx1 = x1+(dx/L)*p, sy1 = y1+(dy/L)*p, sx2 = x2-(dx/L)*p, sy2 = y2-(dy/L)*p;
+            return `<g><line x1="${sx1}" y1="${sy1}" x2="${sx2}" y2="${sy2}" stroke="${wood}" stroke-width="5" stroke-linecap="round"/><circle cx="${sx1+(dx/L)*4.5}" cy="${sy1+(dy/L)*4.5}" r="4.2" fill="${head}"/></g>`;
+        }
+
+        function renderMatchstick(uid, mode = 'interactive') {
+            const st = matchStore[uid], { tpl, picked, figNum } = st;
+            const fixed = tpl.fixed.map(c => drawStick(...c)).join('');
+            if (mode === 'blank') return `<svg viewBox="${tpl.vb}" class="w-44 h-24 mx-auto block">${fixed}</svg>`;
+            if (mode === 'solution') {
+                const okSlot = tpl.slots.find(s => s.ok);
+                return `<svg viewBox="${tpl.vb}" class="w-48 h-28 bg-white border border-slate-300 rounded-xl mt-1">${fixed}${drawStick(...okSlot.c, '#EF4444', '#991B1B')}</svg>`;
+            }
+            const slots = tpl.slots.map(s => {
+                const on = picked === s.id;
+                return `<g class="match-slot no-print" onclick="pickMatch('${uid}','${s.id}')">
+                    <line x1="${s.c[0]}" y1="${s.c[1]}" x2="${s.c[2]}" y2="${s.c[3]}" stroke="transparent" stroke-width="22"/>
+                    ${on ? drawStick(...s.c, '#EF4444', '#991B1B') : `<line class="slot-guide" x1="${s.c[0]}" y1="${s.c[1]}" x2="${s.c[2]}" y2="${s.c[3]}" stroke="#94A3B8" stroke-opacity="0.55" stroke-width="3" stroke-dasharray="6,5" stroke-linecap="round"/>`}
+                </g>`;
+            }).join('');
+            return `<div id="match-wrap-${uid}" class="flex flex-col items-center">
+                <svg viewBox="${tpl.vb}" class="w-64 sm:w-72 bg-white rounded-2xl border border-slate-300">${fixed}${slots}</svg>
+                <div class="text-xs font-bold text-slate-500 mt-1">圖 ${figNum}　Figure ${figNum}</div>
+                <div class="no-print text-xs font-extrabold text-indigo-700 mt-1">🔥 點擊灰色虛線放上 1 枝紅色火柴（目前：${picked ? '✅ 已放 1 枝' : '未放置'}）</div>
+            </div>`;
+        }
+
+        window.pickMatch = function(uid, sid) {
+            const st = matchStore[uid];
+            if (!st) return;
+            st.picked = st.picked === sid ? null : sid;
+            document.getElementById(`match-wrap-${uid}`).outerHTML = renderMatchstick(uid);
+        };
+
+        function tryMergeNumMaze(uid) {
+            const st = mazeStore[uid];
+            if (!st || st.merged) return;
+            const { startVal, stepVal, grid, allExits } = st.data;
+            const isEx = (r, c) => allExits.some(e => e.r===r && e.c===c);
+            if (st.fPath.length > 1) {
+                const fe = st.fPath[st.fPath.length - 1];
+                if (isEx(fe[0], fe[1])) { st.merged = true; st.bPath = []; toast('成功順走到真出口！', '🏆'); return; }
+            }
+            if (st.bPath.length > 1) {
+                const bt = st.bPath[st.bPath.length - 1];
+                if (bt[0]===0 && bt[1]===0 && grid[0][0]===startVal) {
+                    st.fPath = [...st.bPath].reverse(); st.bPath = []; st.merged = true; toast('神級倒推回起點過關！', '🏆'); return;
+                }
+            }
+            if (st.fPath.length && st.bPath.length) {
+                const ft = st.fPath[st.fPath.length - 1], bt = st.bPath[st.bPath.length - 1];
+                if (Math.abs(ft[0]-bt[0])+Math.abs(ft[1]-bt[1])===1 && grid[bt[0]][bt[1]] - grid[ft[0]][ft[1]] === stepVal) {
+                    const fs = new Set(st.fPath.map(p=>`${p[0]},${p[1]}`));
+                    if (!st.bPath.some(p=>fs.has(`${p[0]},${p[1]}`))) {
+                        st.fPath = [...st.fPath, ...[...st.bPath].reverse()];
+                        st.bPath = []; st.merged = true; toast('雙向夾擊成功會師！', '🎉');
+                    }
+                }
+            }
+        }
+
+        function renderNumMaze(uid, mode = 'interactive') {
+            const st = mazeStore[uid];
+            const { rows, cols, grid, stepVal, exits, allExits, solutionPath, figNum } = st.data;
+            if (mode === 'interactive') tryMergeNumMaze(uid);
+            const fPath = mode === 'solution' ? solutionPath : (mode === 'blank' ? [] : st.fPath);
+            const bPath = mode === 'interactive' ? st.bPath : [];
+            const isMerged = mode === 'solution' || (mode === 'interactive' && st.merged);
+
+            const arrowTd = (side, idx, sym) => {
+                if (mode !== 'interactive') return `<td class="w-6 h-5 text-center text-xs font-black">${sym}</td>`;
+                const k = `${side}:${idx}`, el = st.elim[k];
+                return `<td onclick="toggleExitX('${uid}','${k}')" class="exit-arrow-btn w-7 h-6 text-center text-sm font-black ${el ? 'text-rose-600 bg-rose-50' : 'text-emerald-600'}">${el ? '✕' : sym}</td>`;
+            };
+
+            let topTr = `<tr><td></td>`;
+            for (let c=0;c<cols;c++) topTr += exits.top.includes(c) ? arrowTd('top', c, '↑') : `<td></td>`;
+            topTr += `<td></td></tr>`;
+
+            let bodyTrs = '';
+            for (let r=0;r<rows;r++) {
+                let row = r===0 ? `<td class="w-7 text-center font-black text-orange-600">→</td>` : `<td></td>`;
+                for (let c=0;c<cols;c++) {
+                    const fi = fPath.findIndex(p=>p[0]===r&&p[1]===c), bi = bPath.findIndex(p=>p[0]===r&&p[1]===c);
+                    const isEx = allExits.some(e=>e.r===r&&e.c===c);
+                    let cls = isEx ? 'bg-slate-50 hover:bg-blue-50' : 'bg-white hover:bg-amber-50';
+                    if (isMerged && fi !== -1) cls = (fi===0||fi===fPath.length-1) ? 'merged-endpoint' : 'merged-step';
+                    else if (fi === fPath.length - 1 && fi !== -1) cls = 'current-head';
+                    else if (fi !== -1) cls = 'selected-step';
+                    else if (bPath.length && bi === bPath.length - 1) cls = 'back-head';
+                    else if (bi !== -1) cls = 'back-step';
+
+                    const sz = mode !== 'interactive' ? 'w-8 h-7 text-xs' : 'w-9 h-8 sm:w-11 sm:h-10 text-xs sm:text-sm';
+                    const clk = mode === 'interactive' ? `onclick="clickNumCell('${uid}',${r},${c})"` : '';
+                    row += `<td ${clk} class="maze-cell ${sz} border-2 border-slate-900 text-center font-bold ${cls}">${grid[r][c]}</td>`;
+                }
+                row += exits.right.includes(r) ? arrowTd('right', r, '→') : `<td></td>`;
+                bodyTrs += `<tr>${row}</tr>`;
+            }
+
+            let botTr = `<tr><td></td>`;
+            for (let c=0;c<cols;c++) botTr += exits.bottom.includes(c) ? arrowTd('bottom', c, '↓') : `<td></td>`;
+            botTr += `<td></td></tr>`;
+
+            if (mode !== 'interactive') return `<table class="border-collapse mx-auto my-1">${topTr}${bodyTrs}${botTr}</table>`;
+
+            const fh = fPath[fPath.length - 1], fCur = grid[fh[0]][fh[1]];
+            const bInfo = bPath.length && !st.merged ? `｜ 🔵 倒推在 ${grid[bPath[bPath.length-1][0]][bPath[bPath.length-1][1]]}` : `｜ 🔵 點任何出口格可往回倒推 (-${stepVal})`;
+
+            return `<div id="maze-wrap-${uid}" class="flex flex-col items-center overflow-x-auto">
+                <div class="no-print mb-1 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-[11px] font-bold text-indigo-900">
+                    💡 點箭咀 <strong class="text-emerald-700">↑/→/↓</strong> 可打 <strong class="text-rose-600">✕</strong> 淘汰假出口；點出口格啟動 🔵 倒推線，與 🟠 正向線相遇自動變綠過關！
+                </div>
+                <table class="border-collapse">${topTr}${bodyTrs}${botTr}</table>
+                <div class="text-xs font-bold text-slate-500">圖 ${figNum}　Figure ${figNum}</div>
+                <div class="no-print mt-1 flex flex-wrap items-center justify-center gap-2">
+                    <span class="text-xs font-extrabold ${st.merged ? 'text-emerald-600' : 'text-slate-800'}">
+                        ${st.merged ? `🏆 雙向夾擊過關！真出口為 ${grid[fPath[fPath.length-1][0]][fPath[fPath.length-1][1]]}` : `🟠 正向在 ${fCur}（找 ${fCur+stepVal}）${bInfo}`}
+                    </span>
+                    ${bPath.length && !st.merged ? `<button type="button" onclick="clearMazeBack('${uid}')" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">清除倒推</button>` : ''}
+                    <button type="button" onclick="resetMaze('${uid}')" class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-bold">重走</button>
+                </div>
+            </div>`;
+        }
+
+        window.toggleExitX = function(uid, k) {
+            const st = mazeStore[uid];
+            if (!st) return;
+            st.elim[k] = !st.elim[k];
+            document.getElementById(`maze-wrap-${uid}`).outerHTML = renderNumMaze(uid);
+        };
+
+        window.clickNumCell = function(uid, r, c) {
+            const st = mazeStore[uid];
+            if (!st || st.merged) return;
+            const { grid, startVal, stepVal, allExits } = st.data, v = grid[r][c];
+
+            const fi = st.fPath.findIndex(p=>p[0]===r&&p[1]===c);
+            if (fi !== -1) { st.fPath = st.fPath.slice(0, fi+1); document.getElementById(`maze-wrap-${uid}`).outerHTML = renderNumMaze(uid); return; }
+            const bi = st.bPath.findIndex(p=>p[0]===r&&p[1]===c);
+            if (bi !== -1) { st.bPath = st.bPath.slice(0, bi+1); document.getElementById(`maze-wrap-${uid}`).outerHTML = renderNumMaze(uid); return; }
+
+            const fh = st.fPath[st.fPath.length - 1];
+            if (Math.abs(fh[0]-r)+Math.abs(fh[1]-c)===1 && v === grid[fh[0]][fh[1]] + stepVal) {
+                st.fPath.push([r, c]); document.getElementById(`maze-wrap-${uid}`).outerHTML = renderNumMaze(uid); return;
+            }
+            if (st.bPath.length) {
+                const bh = st.bPath[st.bPath.length - 1];
+                if (Math.abs(bh[0]-r)+Math.abs(bh[1]-c)===1 && v === grid[bh[0]][bh[1]] - stepVal) {
+                    st.bPath.push([r, c]); document.getElementById(`maze-wrap-${uid}`).outerHTML = renderNumMaze(uid); return;
+                }
+            }
+            if (allExits.some(e=>e.r===r&&e.c===c)) {
+                if (v < startVal || (v - startVal) % stepVal !== 0) { toast(`出口「${v}」不符合規律！點旁邊箭咀打 ✕ 淘汰！`, '✕'); return; }
+                st.bPath = [[r, c]];
+                document.getElementById(`maze-wrap-${uid}`).outerHTML = renderNumMaze(uid);
+                if (!st.merged) toast(`🔵 由出口 ${v} 倒推，下一步找「${v - stepVal}」！`, '👣');
+                return;
+            }
+            toast('請點相鄰符合規律的格子，或點邊界出口格啟動倒推！', '💡');
+        };
+
+        window.clearMazeBack = function(uid) {
+            const st = mazeStore[uid];
+            if (!st) return;
+            st.bPath = [];
+            document.getElementById(`maze-wrap-${uid}`).outerHTML = st.type === 'num' ? renderNumMaze(uid) : renderWallMaze(uid);
+        };
+        window.resetMaze = function(uid) {
+            const st = mazeStore[uid];
+            if (!st) return;
+            st.fPath = [[0,0]]; st.bPath = []; st.elim = {}; st.merged = false;
+            document.getElementById(`maze-wrap-${uid}`).outerHTML = st.type === 'num' ? renderNumMaze(uid) : renderWallMaze(uid);
+        };
+
+        // =========================================================================
+        // INPUT CONTROLS & EVALUATION ENGINE
+        // =========================================================================
+        function renderControls(q) {
+            const u = q.uid;
+            switch (q.inputType) {
+                case 'number':
+                    return `<div class="interactive-controls flex items-center gap-2 mt-3">
+                        ${q.prefixZh ? `<span class="font-extrabold text-slate-700">${q.prefixZh}</span>` : ''}
+                        <input id="inp-${u}" type="number" inputmode="numeric" placeholder="輸入答案"
+                            class="w-32 px-3.5 py-2 rounded-2xl border-2 border-slate-300 focus:border-orange-500 outline-none font-mono text-lg font-black text-center bg-white">
+                        ${q.unitZh ? `<span class="font-extrabold text-slate-700">${q.unitZh}</span>` : ''}
+                    </div>`;
+                case 'ops_eq': {
+                    const [a, b, c, d] = q.parts;
+                    return `<div class="interactive-controls flex flex-wrap items-center gap-2 mt-3 font-mono text-xl font-black">
+                        <span>${a}</span>
+                        <button type="button" id="op1-${u}" data-op="" onclick="toggleOp('op1-${u}')" class="btn-kid w-11 h-11 rounded-xl border-2 border-dashed border-slate-400 bg-amber-50 text-orange-700">?</button>
+                        <span>${b} ＝ ${c}</span>
+                        <button type="button" id="op2-${u}" data-op="" onclick="toggleOp('op2-${u}')" class="btn-kid w-11 h-11 rounded-xl border-2 border-dashed border-slate-400 bg-amber-50 text-orange-700">?</button>
+                        <span>${d}</span>
+                        <span class="text-xs font-sans font-bold text-slate-500 ml-1">（點擊 ? 切換 + / -）</span>
+                    </div>`;
+                }
+                case 'choice':
+                    return `<div class="interactive-controls flex flex-wrap gap-2 mt-3">
+                        <input type="hidden" id="inp-${u}" value="">
+                        ${q.options.map(opt => `<button type="button" onclick="pickChoice('${u}','${opt}',this)"
+                            class="choice-btn-${u} btn-kid px-4 py-2 rounded-2xl border-2 border-slate-300 bg-white hover:bg-amber-50 font-mono text-base font-black text-slate-800">${opt}</button>`).join('')}
+                    </div>`;
+                case 'order_shapes3':
+                    return `<div class="interactive-controls mt-3 space-y-2">
+                        <input type="hidden" id="inp-${u}" value="">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs font-extrabold text-slate-600">依「輕 → 重」順序點選：</span>
+                            ${q.shapeChoices.map(sh => `<button type="button" data-sh="${sh}" onclick="clickShapeOrder('${u}','${sh}')"
+                                class="sh-ord-${u} btn-kid w-14 h-12 rounded-2xl border-2 border-slate-300 bg-white text-xl font-black">${sh}</button>`).join('')}
+                            <button type="button" onclick="resetShapeOrder('${u}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">重選</button>
+                        </div>
+                        <div id="sh-preview-${u}" class="text-sm font-extrabold text-indigo-800">最輕 → [ ? ] 、 [ ? ] 、 [ ? ] ← 最重</div>
+                    </div>`;
+                case 'digits2_carry': {
+                    const { t1, u1, t2, sumOnes } = q.template;
+                    return `<div class="interactive-controls flex items-center gap-1.5 mt-3 font-mono text-xl font-black">
+                        <span>${t1}${u1} ＋ ${t2}</span>
+                        <input id="d1-${u}" type="number" inputmode="numeric" class="w-11 h-11 rounded-xl border-2 border-orange-400 text-center bg-amber-50 outline-none">
+                        <span>＝</span>
+                        <input id="d2-${u}" type="number" inputmode="numeric" class="w-11 h-11 rounded-xl border-2 border-orange-400 text-center bg-amber-50 outline-none">
+                        <span>${sumOnes}</span>
+                    </div>`;
+                }
+                case 'coord2':
+                    return `<div class="interactive-controls flex items-center gap-2 mt-3 font-extrabold text-slate-800">
+                        <span>第</span>
+                        <input id="c1-${u}" type="number" inputmode="numeric" class="w-14 h-11 rounded-xl border-2 border-slate-300 text-center font-mono text-lg font-black">
+                        <span>行　第</span>
+                        <input id="c2-${u}" type="number" inputmode="numeric" class="w-14 h-11 rounded-xl border-2 border-slate-300 text-center font-mono text-lg font-black">
+                        <span>個</span>
+                    </div>`;
+                case 'eq_insert':
+                    return `<div class="interactive-controls flex items-center gap-2 mt-3 font-mono text-xl font-black">
+                        <span>${q.fixedLeft} ＋</span>
+                        <input id="inp-${u}" type="number" inputmode="numeric" placeholder="${q.rawMid}?" class="w-20 h-11 rounded-xl border-2 border-orange-400 text-center bg-amber-50 outline-none">
+                        <span>＝ ${q.fixedRight}</span>
+                    </div>`;
+                case 'slots_n':
+                    return `<div class="interactive-controls flex flex-wrap items-center gap-1.5 mt-3">
+                        <span class="text-xs font-extrabold text-slate-500">小</span>
+                        ${Array.from({length: q.slotCount}, (_, i) => `<input id="sl-${u}-${i}" type="number" inputmode="numeric" placeholder="數字" class="w-16 sm:w-20 h-10 rounded-xl border-2 border-slate-300 text-center font-mono text-sm font-black">`).join('<span class="text-slate-400 font-bold"><</span>')}
+                        <span class="text-xs font-extrabold text-slate-500">大</span>
+                    </div>`;
+                default: return '';
+            }
+        }
+
+        window.toggleOp = function(id) {
+            const b = document.getElementById(id);
+            const nxt = b.getAttribute('data-op') === '+' ? '-' : '+';
+            b.setAttribute('data-op', nxt); b.textContent = nxt;
+            b.className = 'btn-kid w-11 h-11 rounded-xl border-2 border-orange-500 bg-amber-100 text-orange-900 font-mono text-2xl font-black';
+        };
+
+        window.pickChoice = function(uid, val, btn) {
+            document.getElementById(`inp-${uid}`).value = val;
+            document.querySelectorAll(`.choice-btn-${uid}`).forEach(el => {
+                el.className = `choice-btn-${uid} btn-kid px-4 py-2 rounded-2xl border-2 border-slate-300 bg-white font-mono text-base font-black text-slate-800`;
+            });
+            btn.className = `choice-btn-${uid} btn-kid px-4 py-2 rounded-2xl border-2 border-orange-500 bg-orange-500 font-mono text-base font-black text-white shadow`;
+        };
+
+        window.clickShapeOrder = function(uid, sh) {
+            if (!orderClickStore[uid]) orderClickStore[uid] = [];
+            const arr = orderClickStore[uid];
+            if (arr.includes(sh)) arr.splice(arr.indexOf(sh), 1);
+            else if (arr.length < 3) arr.push(sh);
+            document.getElementById(`inp-${uid}`).value = arr.join(',');
+            document.querySelectorAll(`.sh-ord-${uid}`).forEach(b => {
+                const s = b.getAttribute('data-sh'), idx = arr.indexOf(s);
+                b.className = idx !== -1
+                    ? `sh-ord-${uid} btn-kid w-14 h-12 rounded-2xl border-2 border-orange-500 bg-amber-100 text-lg font-black text-orange-900`
+                    : `sh-ord-${uid} btn-kid w-14 h-12 rounded-2xl border-2 border-slate-300 bg-white text-xl font-black`;
+                b.innerHTML = idx !== -1 ? `<span class="text-xs bg-orange-500 text-white rounded-full px-1.5 mr-0.5">${idx+1}</span>${s}` : s;
+            });
+            document.getElementById(`sh-preview-${uid}`).textContent = `最輕 → [ ${arr[0]||'?'} ] 、 [ ${arr[1]||'?'} ] 、 [ ${arr[2]||'?'} ] ← 最重`;
+        };
+
+        window.resetShapeOrder = function(uid) {
+            orderClickStore[uid] = [];
+            document.getElementById(`inp-${uid}`).value = '';
+            document.querySelectorAll(`.sh-ord-${uid}`).forEach(b => {
+                b.className = `sh-ord-${uid} btn-kid w-14 h-12 rounded-2xl border-2 border-slate-300 bg-white text-xl font-black`;
+                b.textContent = b.getAttribute('data-sh');
+            });
+            document.getElementById(`sh-preview-${uid}`).textContent = `最輕 → [ ? ] 、 [ ? ] 、 [ ? ] ← 最重`;
+        };
+
+        function evaluateQuestion(q) {
+            const u = q.uid;
+            if (q.inputType === 'maze_wall' || q.inputType === 'maze_num') return Boolean(mazeStore[u] && mazeStore[u].merged);
+            if (q.inputType === 'matchstick') {
+                const st = matchStore[u];
+                if (!st || !st.picked) return false;
+                return Boolean(st.tpl.slots.find(s => s.id === st.picked)?.ok);
+            }
+            if (q.inputType === 'ops_eq') {
+                const o1 = document.getElementById(`op1-${u}`)?.getAttribute('data-op') || '';
+                const o2 = document.getElementById(`op2-${u}`)?.getAttribute('data-op') || '';
+                if (!o1 || !o2) return false;
+                const [a, b, c, d] = q.parts;
+                return (o1 === '+' ? a + b : a - b) === (o2 === '+' ? c + d : c - d);
+            }
+            if (q.inputType === 'digits2_carry') {
+                return `${(document.getElementById(`d1-${u}`)?.value||'').trim()},${(document.getElementById(`d2-${u}`)?.value||'').trim()}` === q.answer;
+            }
+            if (q.inputType === 'coord2') {
+                return `${(document.getElementById(`c1-${u}`)?.value||'').trim()},${(document.getElementById(`c2-${u}`)?.value||'').trim()}` === q.answer;
+            }
+            if (q.inputType === 'slots_n') {
+                return Array.from({length: q.slotCount}, (_, i) => (document.getElementById(`sl-${u}-${i}`)?.value||'').trim()).join(',') === q.answer;
+            }
+            const raw = (document.getElementById(`inp-${u}`)?.value || '').trim();
+            return raw !== '' && raw === q.answer;
+        }
+
+        function formatDisplayAnswer(q) {
+            if (q.inputType === 'maze_wall' || q.inputType === 'maze_num') return '見下方綠色高亮解答迷宮路線';
+            if (q.inputType === 'matchstick') return '見下方紅色火柴位置';
+            if (q.inputType === 'coord2') { const [r,c] = q.answer.split(','); return `第 ${r} 行 第 ${c} 個`; }
+            if (q.inputType === 'digits2_carry') { const [a,b] = q.answer.split(','); return `第一格填 ${a}，第二格填 ${b}`; }
+            if (q.inputType === 'ops_eq') { const [o1,o2] = q.answer.split(','); return `依次填「${o1}」和「${o2}」`; }
+            return q.answer.replace(/,/g, ' , ');
+        }
+
+        // =========================================================================
+        // 🌱 ECO-FRIENDLY 1-PAGE A4 TOPIC WORKSHEET GENERATOR
+        // =========================================================================
+        function getEcoTopicConfig(tid) {
+            if ([8, 20, 26].includes(tid)) return { count: 4, rows: 2, kind: 'maze', label: '2×2 滿版 4 大迷宮' };
+            if (tid === 21) return { count: 6, rows: 3, kind: 't21_shared', label: '共用查表 ＋ 6 題雙規律' };
+            if ([1, 9, 10, 16, 17, 23, 24].includes(tid)) return { count: 6, rows: 3, kind: 'visual6', svgH: '110px', label: '2×3 滿版 6 題圖形特訓' };
+            if ([2, 14, 22, 25].includes(tid)) return { count: 10, rows: 5, kind: 'word10', svgH: '42px', label: '2×5 滿版 10 題應用推理' };
+            return { count: 14, rows: 7, kind: 'math14', label: '2×7 高密度 14 題算式特訓' };
+        }
+
+        function updateEcoHintText() {
+            const el = document.getElementById('eco-density-hint');
+            if (!el) return;
+            const cfg = getEcoTopicConfig(activeTopicId), meta = TOPICS.find(t => t.id === activeTopicId);
+            el.textContent = `📄 ${meta.name}：單頁 A4 自動排滿【${cfg.label}】`;
+        }
+
+        function buildEcoT21SharedHtml() {
+            const shapes = shuf([{ id: 'cir', zh: '圓' }, { id: 'tri', zh: '三角' }, { id: 'sq', zh: '方' }, { id: 'hrt', zh: '心' }]);
+            const fixedFills = [{ id: 'blk', zh: '黑', hex: '#0F172A' }, { id: 'gry', zh: '灰', hex: '#94A3B8' }, { id: 'wht', zh: '白', hex: '#FFFFFF' }];
+            const drawG = (shId, hex, cx, cy, sc = 1) => {
+                const r = 10 * sc;
+                if (shId === 'cir') return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${hex}" stroke="#0F172A" stroke-width="2"/>`;
+                if (shId === 'tri') return `<polygon points="${cx},${cy-r} ${cx+r},${cy+r*0.88} ${cx-r},${cy+r*0.88}" fill="${hex}" stroke="#0F172A" stroke-width="2"/>`;
+                if (shId === 'sq') return `<rect x="${cx-r*0.85}" y="${cy-r*0.85}" width="${r*1.7}" height="${r*1.7}" fill="${hex}" stroke="#0F172A" stroke-width="2"/>`;
+                return `<path transform="translate(${cx},${cy}) scale(${sc*0.8})" d="M 0,12 C -14,2 -16,-8 -8,-12 C -3,-14 0,-9 0,-6 C 0,-9 3,-14 8,-12 C 16,-8 14,2 0,12 Z" fill="${hex}" stroke="#0F172A" stroke-width="2"/>`;
+            };
+            const letters = ['A','B','C','D','E','F','G','H','I','J','K','L'], lookup = {};
+            let li = 0, tblCells = '';
+            fixedFills.forEach((f, r) => {
+                shapes.forEach((s, c) => {
+                    const ltr = letters[li++]; lookup[`${f.id}|${s.id}`] = ltr;
+                    const x = 10 + c * 105, y = 6 + r * 28;
+                    tblCells += `<rect x="${x}" y="${y}" width="105" height="28" fill="#FFF" stroke="#334155" stroke-width="1.3"/>
+                        <text x="${x+16}" y="${y+19}" font-size="12" font-weight="900" fill="#0F172A">${ltr} :</text>${drawG(s.id, f.hex, x+66, y+14, 0.85)}`;
+                });
+            });
+            const sharedBanner = `<div class="border-2 border-slate-800 rounded-lg p-1.5 bg-slate-50/60 mb-1.5">
+                <div class="text-[10px] font-black text-center mb-0.5">【共用圖案代號查表（第 1–6 題均使用此表填寫英文字母 A–L）】</div>
+                <svg viewBox="0 0 440 96" class="w-full max-h-[78px] mx-auto block">${tblCells}</svg>
+            </div>`;
+            const ansList = []; let cards = '';
+            for (let qIdx = 1; qIdx <= 6; qIdx++) {
+                const qShapes = shuf([...shapes]), qFills = shuf([...fixedFills]), blankIdx = rnd(5, 8);
+                let seqSvg = '';
+                for (let i = 0; i < 9; i++) {
+                    const cx = 22 + i * 38;
+                    if (i === blankIdx) seqSvg += `<rect x="${cx-12}" y="8" width="24" height="24" rx="4" fill="#FEF3C7" stroke="#0F172A" stroke-width="1.6" stroke-dasharray="3,2"/><text x="${cx}" y="25" text-anchor="middle" font-size="13" font-weight="900">?</text>`;
+                    else seqSvg += drawG(qShapes[i % 4].id, qFills[i % 3].hex, cx, 20, 0.85);
+                    seqSvg += `<text x="${cx}" y="44" text-anchor="middle" font-size="8.5" font-weight="700" fill="#475569">${i+1}</text>`;
+                }
+                const ansSh = qShapes[blankIdx % 4], ansFl = qFills[blankIdx % 3], ansLtr = lookup[`${ansFl.id}|${ansSh.id}`];
+                ansList.push(`${qIdx}) ${ansLtr} (${ansFl.zh}${ansSh.zh})`);
+                cards += `<div class="border border-slate-400 rounded-lg p-2 flex flex-col justify-between">
+                    <div class="text-[11px] font-black">${qIdx}) 按規律，第 ${blankIdx+1} 個「?」應填哪個字母？</div>
+                    <svg viewBox="0 0 350 50" class="w-full my-1">${seqSvg}</svg>
+                    <div class="text-right text-xs font-black">答：_______</div>
+                </div>`;
+            }
+            return { bodyHtml: `${sharedBanner}<div class="grid grid-cols-2 gap-2 flex-1">${cards}</div>`, ansSummary: ansList.join('　｜　') };
+        }
+
+        function renderEcoPromptLine(q) {
+            if (q.inputType === 'ops_eq') {
+                const [a, b, c, d] = q.parts;
+                return `<div class="font-mono text-base font-black text-center my-1">${a} <span class="inline-block w-6 h-6 border-[1.5px] border-slate-800 align-middle"></span> ${b} ＝ ${c} <span class="inline-block w-6 h-6 border-[1.5px] border-slate-800 align-middle"></span> ${d}</div>`;
+            }
+            if (q.inputType === 'choice') return `<div class="font-mono text-xs font-black tracking-wide text-center bg-slate-50 border border-slate-300 rounded py-1 px-1.5 my-1">${q.options.join('　')}</div>`;
+            if (q.inputType === 'order_shapes3') return `<div class="text-[11px] font-black text-right mt-0.5">輕 [　 ] 、 [　 ] 、 [　 ] 重</div>`;
+            if (q.inputType === 'digits2_carry') {
+                const { t1, u1, t2, sumOnes } = q.template;
+                return `<div class="font-mono text-base font-black text-center my-1">${t1}${u1} ＋ ${t2}<span class="inline-block w-6 h-6 border-[1.5px] border-slate-800 align-middle mx-0.5"></span> ＝ <span class="inline-block w-6 h-6 border-[1.5px] border-slate-800 align-middle mx-0.5"></span>${sumOnes}</div>`;
+            }
+            if (q.inputType === 'coord2') return `<div class="text-[11px] font-black text-right mt-0.5">答：第 ____ 行 第 ____ 個</div>`;
+            if (q.inputType === 'eq_insert') return `<div class="text-[11px] font-black text-right mt-1">添字後算式：${q.fixedLeft} ＋ ______ ＝ ${q.fixedRight}</div>`;
+            if (q.inputType === 'slots_n') return `<div class="text-[10.5px] font-black text-center mt-1">小 ${Array(q.slotCount).fill('____').join(' < ')} 大</div>`;
+            if (['maze_wall','maze_num','matchstick'].includes(q.inputType)) return '';
+            return `<div class="text-[11px] font-black text-right mt-0.5">答：${q.prefixZh || ''}________${q.unitZh ? ' ' + q.unitZh : ''}</div>`;
+        }
+
+        function renderEcoCompactMaze(q) {
+            if (q.inputType === 'maze_wall') {
+                const { rows, cols, checkpoints, openEdges, totalCheckpoints } = q.mazeData;
+                const eSet = new Set(openEdges), pure = totalCheckpoints === 0;
+                let trs = '';
+                for (let r = 0; r < rows; r++) {
+                    let tds = `<td class="w-4 text-center text-[10px] font-black">${r===0?'→':''}</td>`;
+                    for (let c = 0; c < cols; c++) {
+                        const bT = (r===0 || !eSet.has(`${r},${c}|${r-1},${c}`)) ? 'border-t-[2.4px] border-t-black' : `border-t ${pure?'border-t-slate-100':'border-t-slate-300'}`;
+                        const bB = (r===rows-1 || !eSet.has(`${r},${c}|${r+1},${c}`)) ? 'border-b-[2.4px] border-b-black' : `border-b ${pure?'border-b-slate-100':'border-b-slate-300'}`;
+                        const bL = (r===0&&c===0) ? '' : ((c===0 || !eSet.has(`${r},${c}|${r},${c-1}`)) ? 'border-l-[2.4px] border-l-black' : `border-l ${pure?'border-l-slate-100':'border-l-slate-300'}`);
+                        const bR = (r===rows-1&&c===cols-1) ? '' : ((c===cols-1 || !eSet.has(`${r},${c}|${r},${c+1}`)) ? 'border-r-[2.4px] border-r-black' : `border-r ${pure?'border-r-slate-100':'border-r-slate-300'}`);
+                        tds += `<td class="w-7 h-7 text-center text-xs font-black ${bT} ${bB} ${bL} ${bR}">${checkpoints[`${r},${c}`] || ''}</td>`;
+                    }
+                    tds += `<td class="w-4 text-center text-[10px] font-black">${r===rows-1?'→':''}</td>`;
+                    trs += `<tr>${tds}</tr>`;
+                }
+                return `<div class="eco-maze-box my-auto"><table>${trs}</table></div>`;
+            }
+            const { rows, cols, grid, exits } = q.mazeData;
+            let topTr = `<tr><td></td>`;
+            for (let c=0;c<cols;c++) topTr += `<td class="h-3.5 text-center text-[10px] font-black">${exits.top.includes(c)?'↑':''}</td>`;
+            topTr += `<td></td></tr>`;
+            let bodyTrs = '';
+            for (let r=0;r<rows;r++) {
+                let row = `<td class="w-4 text-center text-[10px] font-black">${r===0?'→':''}</td>`;
+                for (let c=0;c<cols;c++) {
+                    const cellSz = cols >= 9 ? 'w-[25px] h-[23px] text-[10.5px]' : 'w-7 h-6 text-[11px]';
+                    row += `<td class="${cellSz} border-[1.5px] border-black text-center font-bold">${grid[r][c]}</td>`;
+                }
+                row += `<td class="w-4 text-center text-[10px] font-black">${exits.right.includes(r)?'→':''}</td>`;
+                bodyTrs += `<tr>${row}</tr>`;
+            }
+            let botTr = `<tr><td></td>`;
+            for (let c=0;c<cols;c++) botTr += `<td class="h-3.5 text-center text-[10px] font-black">${exits.bottom.includes(c)?'↓':''}</td>`;
+            botTr += `<td></td></tr>`;
+            return `<div class="eco-maze-box my-auto"><table>${topTr}${bodyTrs}${botTr}</table></div>`;
+        }
+
+        function formatCompactEcoAnswer(q, idx) {
+            if (q.inputType === 'maze_wall') return `${idx}) 共走${q.mazeData.solutionPath.length}格抵右下出口`;
+            if (q.inputType === 'maze_num') {
+                const p = q.mazeData.solutionPath, last = p[p.length - 1], exVal = q.mazeData.grid[last[0]][last[1]];
+                const te = q.mazeData.allExits.find(e => e.isTrue);
+                const dirMap = { top: '上方↑', right: '右方→', bottom: '下方↓', left: '左方←' };
+                return `${idx}) ${dirMap[te.side]}出口(${exVal})`;
+            }
+            if (q.inputType === 'matchstick') return `${idx}) 正中分割線`;
+            if (q.inputType === 'coord2') { const [r, c] = q.answer.split(','); return `${idx}) 第${r}行第${c}個`; }
+            if (q.inputType === 'ops_eq' || q.inputType === 'digits2_carry') return `${idx}) [${q.answer.replace(',', ' , ')}]`;
+            return `${idx}) ${q.answer}${q.unitZh || ''}`;
+        }
+
+        function buildEcoWorksheetHtml() {
+            const meta = TOPICS.find(t => t.id === activeTopicId), cfg = getEcoTopicConfig(activeTopicId);
+            const showAns = document.getElementById('chk-eco-ans')?.checked ?? true;
+            const diffNames = { warmup: '🌱熱身基礎', standard: '🔥真題標準', challenge: '👑衝金挑戰' };
+
+            const headerHtml = `<div class="border-b-2 border-slate-900 pb-1.5 mb-2 flex items-center justify-between gap-2 shrink-0">
+                <div>
+                    <div class="text-sm font-black tracking-tight">2027《港澳盃 HKMO Open》K3 一頁環保專題特訓｜${meta.name}</div>
+                    <div class="text-[10px] font-bold text-slate-600">難度：${diffNames[difficulty]} ｜ 分部：${meta.sec}部（每題 ${meta.marks} 分）｜ 目標：零粗心滿分過關</div>
+                </div>
+                <div class="text-[10.5px] font-bold text-right whitespace-nowrap">日期：____月____日　用時：____分鐘　得分：____ / ${cfg.count} 題</div>
+            </div>`;
+
+            let mainGridHtml = '', ansText = '';
+            if (cfg.kind === 't21_shared') {
+                const res = buildEcoT21SharedHtml();
+                mainGridHtml = `<div class="flex-1 flex flex-col justify-between min-h-0">${res.bodyHtml}</div>`;
+                ansText = res.ansSummary;
+            } else {
+                const batch = [], seen = new Set();
+                for (let i = 1; i <= cfg.count; i++) {
+                    let q = null;
+                    for (let t = 0; t < 8; t++) {
+                        q = genTopic(activeTopicId, `eco_${i}_${t}`, i);
+                        const sig = `${q.zh}|${q.answer}`;
+                        if (!seen.has(sig)) { seen.add(sig); break; }
+                    }
+                    batch.push(q);
+                }
+                ansText = batch.map((q, idx) => formatCompactEcoAnswer(q, idx + 1)).join('　｜　');
+                const cardsHtml = batch.map((q, idx) => {
+                    const num = idx + 1;
+                    if (cfg.kind === 'maze') {
+                        const shortRule = q.inputType === 'maze_num'
+                            ? `順著「${q.mazeData.ruleName.split(' ')[0]}」由左上 → 連到真出口`
+                            : (q.mazeData.totalCheckpoints > 0 ? `由左上 → 順著 1→2→3→4→5→6 走到右下 →` : `由左上入口 → 穿過通道走到右下出口 →`);
+                        return `<div class="border-[1.5px] border-slate-700 rounded-xl p-2 flex flex-col justify-between bg-white">
+                            <div class="text-[11px] font-black text-slate-900">${num}) ${shortRule}</div>${renderEcoCompactMaze(q)}
+                        </div>`;
+                    }
+                    let visualPart = '';
+                    if (q.inputType === 'matchstick') visualPart = `<div class="my-0.5">${renderMatchstick(q.uid, 'blank')}</div>`;
+                    else if (q.svg) visualPart = `<div class="eco-visual-box my-0.5" style="--eco-svg-h: ${cfg.svgH || '108px'}">${q.svg}</div>`;
+
+                    const cleanZh = q.zh.replace(/圖\s*\d+/g, '下圖');
+                    const padCls = cfg.kind === 'math14' ? 'px-2.5 py-1.5' : 'p-2';
+                    return `<div class="border border-slate-400 rounded-lg ${padCls} flex flex-col justify-between bg-white overflow-hidden">
+                        <div class="text-[11px] font-extrabold text-slate-900 leading-snug"><span class="font-black mr-1">${num})</span>${cleanZh}</div>
+                        ${visualPart}${renderEcoPromptLine(q)}
+                    </div>`;
+                }).join('');
+                mainGridHtml = `<div class="grid grid-cols-2 gap-2 flex-1 min-h-0" style="grid-template-rows: repeat(${cfg.rows}, minmax(0, 1fr));">${cardsHtml}</div>`;
+            }
+
+            const footerHtml = showAns ? `<div class="mt-2 pt-1.5 border-t border-dashed border-slate-500 shrink-0">
+                <div class="flex items-center justify-between text-[9px] font-bold text-slate-500 mb-0.5">
+                    <span>✂️ 家長核對答案區（練習前可沿虛線向後摺起，環保免印第 2 頁）</span><span>2027 港澳盃 K3 專題特訓</span>
+                </div>
+                <div style="transform: rotate(180deg);" class="text-[9.5px] font-mono font-bold text-slate-700 leading-tight bg-slate-50 px-2 py-1 rounded border border-slate-200">
+                    【${meta.name} 標準答案】 ${ansText}
+                </div>
+            </div>` : `<div class="mt-1 pt-1 border-t border-slate-300 text-[9px] text-slate-500 flex justify-between shrink-0">
+                <span>2027《港澳盃 HKMO Open》K3 環保一頁專題特訓紙</span><span>加油！做完記得逐題檢查！</span>
+            </div>`;
+
+            return `<div class="eco-a4-sheet">${headerHtml}${mainGridHtml}${footerHtml}</div>`;
+        }
+
+        window.regenerateEcoBatch = function(notify = false) {
+            currentEcoHtml = buildEcoWorksheetHtml();
+            document.getElementById('printable-eco-worksheet').innerHTML = currentEcoHtml;
+            document.getElementById('eco-preview-canvas').innerHTML = currentEcoHtml;
+            const meta = TOPICS.find(t => t.id === activeTopicId), cfg = getEcoTopicConfig(activeTopicId);
+            document.getElementById('eco-modal-title').textContent = `${meta.name} — 一頁 A4 環保特訓紙（${cfg.label}）`;
+            if (notify) toast('已重新生成一整頁全新題目！', '🌱');
+        };
+        window.openEcoPreviewModal = function() { regenerateEcoBatch(false); document.getElementById('eco-modal').classList.remove('hidden'); };
+        window.closeEcoPreviewModal = function() { document.getElementById('eco-modal').classList.add('hidden'); };
+        window.triggerEcoPrintNow = function() { if (!currentEcoHtml) regenerateEcoBatch(false); document.body.setAttribute('data-print-target', 'eco'); window.print(); };
+        window.quickPrintEcoWorksheet = function() { regenerateEcoBatch(false); document.body.setAttribute('data-print-target', 'eco'); window.print(); };
+
+        // =========================================================================
+        // TOPIC MODE & FULL 20-QUESTION MOCK EXAM CONTROLLERS
+        // =========================================================================
+        window.filterCategory = function(cat) {
+            activeCategory = cat;
+            ['ALL','A','B','C','SPECIAL'].forEach(c => {
+                const b = document.getElementById(`cat-${c}`);
+                if (c === cat) b.className = 'btn-kid px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white shadow';
+                else if (c === 'SPECIAL') b.className = 'btn-kid px-3 py-1.5 rounded-xl text-xs font-extrabold bg-purple-100 text-purple-900 border border-purple-300 hover:bg-purple-200';
+                else b.className = 'btn-kid px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200';
+            });
+            renderTopicButtons();
+        };
+
+        function renderTopicButtons() {
+            const list = TOPICS.filter(t => activeCategory === 'ALL' ? true : (activeCategory === 'SPECIAL' ? t.sp : t.sec === activeCategory));
+            document.getElementById('topic-grid').innerHTML = list.map(t => {
+                const on = t.id === activeTopicId;
+                const baseCls = on ? 'border-orange-500 bg-orange-500 text-white shadow-md' : (t.sp ? 'border-purple-300 bg-purple-50/70 text-purple-950 hover:bg-purple-100' : 'border-slate-200 bg-white text-slate-800 hover:border-amber-300');
+                return `<button onclick="selectTopic(${t.id})" class="btn-kid text-left p-2.5 rounded-2xl border-2 ${baseCls}">
+                    <div class="flex items-center justify-between">
+                        <span class="text-base">${t.icon}</span>
+                        <span class="text-[10px] font-black px-1.5 py-0.5 rounded-md ${on ? 'bg-white/20 text-white' : (t.sp ? 'bg-purple-200 text-purple-900' : 'bg-slate-100 text-slate-600')}">${t.sec}部・${t.marks}分</span>
+                    </div>
+                    <div class="text-xs font-black mt-1 truncate">${t.name}</div>
+                    <div class="text-[10px] ${on ? 'text-orange-100' : 'text-slate-500'} truncate">${t.desc}</div>
+                </button>`;
+            }).join('');
+        }
+
+        window.selectTopic = function(tid) { activeTopicId = tid; renderTopicButtons(); loadTopicQuestion(); updateEcoHintText(); };
+
+        window.loadTopicQuestion = function() {
+            const meta = TOPICS.find(t => t.id === activeTopicId);
+            currentTopicQ = genTopic(activeTopicId, 'tp', activeTopicId);
+            const q = currentTopicQ;
+            let extraSol = '';
+            if (q.inputType === 'maze_wall') extraSol = renderWallMaze(q.uid, 'solution');
+            if (q.inputType === 'maze_num') extraSol = renderNumMaze(q.uid, 'solution');
+            if (q.inputType === 'matchstick') extraSol = renderMatchstick(q.uid, 'solution');
+
+            document.getElementById('topic-stage').innerHTML = `
+            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 ${meta.sp ? 'border-purple-300' : 'border-slate-200'} space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-2">
+                        <span class="px-3 py-1 rounded-full text-xs font-black ${meta.sp ? 'bg-purple-600 text-white' : 'bg-slate-900 text-amber-300'}">${meta.name}</span>
+                        <span class="text-xs font-extrabold text-slate-500">${meta.sec}部題型｜每題 ${meta.marks} 分</span>
+                    </div>
+                    <button onclick="loadTopicQuestion()" class="btn-kid px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-xs">
+                        <i class="fa-solid fa-rotate mr-1"></i>換一題同類新題
+                    </button>
+                </div>
+                <div class="space-y-1.5">
+                    <div class="text-base sm:text-lg font-extrabold text-slate-900 leading-relaxed">${q.zh}</div>
+                    <div class="text-xs sm:text-sm text-slate-500 font-medium">${q.en}</div>
+                </div>
+                ${q.svg ? `<div class="py-1">${q.svg}</div>` : ''}
+                ${renderControls(q)}
+                <div id="tp-feedback" class="hidden rounded-2xl p-3.5 font-extrabold text-sm"></div>
+                <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="checkTopicAnswer()" class="btn-kid px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow">
+                            <i class="fa-solid fa-check mr-1.5"></i>核對答案
+                        </button>
+                        <button onclick="document.getElementById('tp-sol').classList.toggle('hidden')" class="btn-kid px-4 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-xs sm:text-sm">
+                            💡 奧數秒殺口訣與題解
+                        </button>
+                    </div>
+                    <button onclick="loadTopicQuestion()" class="btn-kid px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs sm:text-sm">
+                        下一題 (隨機新題) <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+                <div id="tp-sol" class="hidden rounded-2xl bg-amber-50/90 border border-amber-300 p-4 text-xs sm:text-sm text-slate-800 leading-relaxed space-y-2">
+                    <div class="font-black text-amber-950">✅ 標準答案：<span class="font-mono text-base text-orange-700">${formatDisplayAnswer(q)}</span></div>
+                    <div>${q.explanation}</div>${extraSol}
+                </div>
+            </div>`;
+        };
+
+        window.checkTopicAnswer = function() {
+            const ok = evaluateQuestion(currentTopicQ), fb = document.getElementById('tp-feedback');
+            fb.classList.remove('hidden');
+            if (ok) {
+                streak++; document.getElementById('streak-count').textContent = streak;
+                fb.className = 'rounded-2xl p-3.5 font-extrabold text-sm bg-emerald-50 border-2 border-emerald-400 text-emerald-900';
+                fb.innerHTML = '🎉 答對了！太聰明了！可按「下一題」繼續挑戰，或展開下方秒殺口訣溫習！';
+                toast('答對了！過關斬將 +1 🌟', '🎉');
+            } else {
+                fb.className = 'rounded-2xl p-3.5 font-extrabold text-sm bg-rose-50 border-2 border-rose-300 text-rose-900';
+                fb.innerHTML = '🤔 答案還差一點點喔！再檢查一次，或點擊「💡 奧數秒殺口訣與題解」看看小貼士！';
+            }
+        };
+
+        window.generateFullMockExam = function() {
+            const mixSpecial = document.getElementById('chk-mix-special')?.checked ?? true;
+            document.getElementById('exam-score-banner').classList.add('hidden');
+            const slotTopics = Array.from({length: 20}, (_, i) => i + 1);
+            if (mixSpecial) {
+                if (Math.random() < 0.5) slotTopics[7] = 26;
+                const bRep = shuf([{ idx: 11, tid: 25 }, { idx: 13, tid: 22 }]);
+                slotTopics[bRep[0].idx] = bRep[0].tid;
+                if (Math.random() < 0.75) slotTopics[bRep[1].idx] = bRep[1].tid;
+                const cRep = shuf([{ idx: 16, tid: 23 }, { idx: 17, tid: 24 }, { idx: 19, tid: 21 }]);
+                slotTopics[cRep[0].idx] = cRep[0].tid;
+                if (cRep[1].idx !== 19 || Math.random() < 0.45) slotTopics[cRep[1].idx] = cRep[1].tid;
+            }
+            examQuestions = slotTopics.map((tid, idx) => {
+                const qNum = idx + 1, sec = qNum <= 8 ? 'A' : (qNum <= 16 ? 'B' : 'C');
+                return genTopic(tid, `ex${qNum}`, qNum, sec);
+            });
+            renderExamQuestionsList();
+            buildPrintableAnswerSheet();
+            buildPrintableSolutionsSheet();
+            resetTimerOnly();
+        };
+
+        function renderExamQuestionsList() {
+            const secHeaders = {
+                1: `<div class="bg-slate-900 text-white px-4 py-2 rounded-2xl font-black text-sm print:bg-transparent print:text-black print:border-b-2 print:border-black print:rounded-none print:px-0">甲部：每題 4 分（Section A – each question carries 4 marks）</div>`,
+                9: `<div class="bg-slate-900 text-white px-4 py-2 rounded-2xl font-black text-sm mt-4 print:bg-transparent print:text-black print:border-b-2 print:border-black print:rounded-none print:px-0">乙部：每題 5 分（Section B – each question carries 5 marks）</div>`,
+                17: `<div class="bg-slate-900 text-white px-4 py-2 rounded-2xl font-black text-sm mt-4 print:bg-transparent print:text-black print:border-b-2 print:border-black print:rounded-none print:px-0">丙部：每題 7 分（Section C – each question carries 7 marks）</div>`
+            };
+            document.getElementById('exam-questions-list').innerHTML = examQuestions.map(q => {
+                const tMeta = TOPICS.find(t => t.id === q.topicId);
+                return `${secHeaders[q.qNum] || ''}
+                <div id="ex-card-${q.uid}" class="question-card bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="font-black text-sm sm:text-base text-slate-900 leading-relaxed"><span class="mr-1.5">${q.qNum})</span>${q.zh}</div>
+                        <span class="no-print shrink-0 px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${tMeta.sp ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-500'}">${tMeta.name}</span>
+                    </div>
+                    <div class="text-xs text-slate-500 pl-5">${q.en}</div>
+                    ${q.svg ? `<div class="py-1">${q.svg}</div>` : ''}
+                    <div class="pl-4">${renderControls(q)}</div>
+                    <div id="ex-sol-${q.uid}" class="no-print hidden mt-2 rounded-2xl p-3.5 text-xs sm:text-sm space-y-1.5"></div>
+                </div>`;
+            }).join('');
+        }
+
+        function formatAnswerSheetCell(q) {
+            if (q.inputType === 'ops_eq') { const [a,b,c,d] = q.parts; return `<span class="font-mono font-bold">${a} ____ ${b} ＝ ${c} ____ ${d}</span>`; }
+            if (q.inputType === 'choice') return `<span class="font-mono text-xs font-bold tracking-wide">${q.options.join('　')}</span> <span class="text-[10px] text-slate-500">（圈出）</span>`;
+            if (q.inputType === 'order_shapes3') return `<span class="text-xs">輕 [　　] 、 [　　] 、 [　　] 重</span>`;
+            if (q.inputType === 'digits2_carry') { const { t1, u1, t2, sumOnes } = q.template; return `<span class="font-mono font-bold">${t1}${u1} ＋ ${t2} [　] ＝ [　] ${sumOnes}</span>`; }
+            if (q.inputType === 'coord2') return `第 ______ 行　第 ______ 個`;
+            if (q.inputType === 'eq_insert') return `<span class="font-mono font-bold">${q.fixedLeft} ＋ ${q.rawMid}　 ＝ ${q.fixedRight}</span>`;
+            if (q.inputType === 'slots_n') return `小 ${Array(q.slotCount).fill('_____').join(' 、 ')} 大`;
+            if (q.inputType === 'maze_wall' || q.inputType === 'maze_num') return `<span class="text-xs text-slate-500">請於下方預印迷宮圖直接連線</span>`;
+            if (q.inputType === 'matchstick') return `<span class="text-xs text-slate-500">請於下方預印火柴圖直接加畫 1 枝火柴</span>`;
+            return `${q.prefixZh || ''} ____________ ${q.unitZh || ''}`;
+        }
+
+        function buildPrintableAnswerSheet() {
+            const pairRows = (startQ, count) => {
+                let html = ''; const half = count / 2;
+                for (let i = 0; i < half; i++) {
+                    const qL = examQuestions[startQ - 1 + i], qR = examQuestions[startQ - 1 + i + half];
+                    html += `<tr>
+                        <td class="border border-slate-700 bg-slate-50 text-center font-black py-1.5 w-10">${qL.qNum}</td>
+                        <td class="border border-slate-700 px-2.5 py-1.5">${formatAnswerSheetCell(qL)}</td>
+                        <td class="border border-slate-700 bg-slate-50 text-center font-black py-1.5 w-10">${qR.qNum}</td>
+                        <td class="border border-slate-700 px-2.5 py-1.5">${formatAnswerSheetCell(qR)}</td>
+                    </tr>`;
+                }
+                return html;
+            };
+            const cRows = examQuestions.slice(16, 20).map(q => `<tr>
+                <td class="border border-slate-700 bg-slate-50 text-center font-black py-1.5 w-12">${q.qNum}</td>
+                <td class="border border-slate-700 px-3 py-1.5">${formatAnswerSheetCell(q)}</td>
+            </tr>`).join('');
+            const visualBlocks = examQuestions.filter(q => ['maze_wall','maze_num','matchstick'].includes(q.inputType)).map(q => {
+                let inner = q.inputType === 'maze_wall' ? renderWallMaze(q.uid, 'blank') : (q.inputType === 'maze_num' ? renderNumMaze(q.uid, 'blank') : renderMatchstick(q.uid, 'blank'));
+                return `<div class="border border-slate-700 p-2 rounded"><div class="text-xs font-black mb-1">第 ${q.qNum} 題作答區：</div>${inner}</div>`;
+            }).join('');
+
+            document.getElementById('printable-answer-sheet').innerHTML = `
+                <div class="text-center border-b-2 border-black pb-2 mb-2">
+                    <div class="text-base font-black">2027 港澳數學奧林匹克公開賽《港澳盃》幼兒組 專用模擬答題紙</div>
+                    <div class="text-xs mt-1">考生姓名：________________　練習日期：________________　用時：______ 分鐘　總分：______ / 100</div>
+                </div>
+                <div class="space-y-2 text-xs">
+                    <div class="font-black">甲部（第 1–8 題，每題 4 分）</div>
+                    <table class="w-full border-collapse">${pairRows(1, 8)}</table>
+                    <div class="font-black pt-1">乙部（第 9–16 題，每題 5 分）</div>
+                    <table class="w-full border-collapse">${pairRows(9, 8)}</table>
+                    <div class="font-black pt-1">丙部（第 17–20 題，每題 7 分）</div>
+                    <table class="w-full border-collapse">${cRows}</table>
+                    ${visualBlocks ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">${visualBlocks}</div>` : ''}
+                </div>`;
+        }
+
+        function buildPrintableSolutionsSheet() {
+            document.getElementById('printable-solutions-sheet').innerHTML = `
+                <div class="text-center border-b-2 border-black pb-2 mb-3">
+                    <div class="text-base font-black">2027《港澳盃》幼兒組 全真模擬試 詳細題解與秒殺口訣</div>
+                </div>
+                <div class="space-y-2.5 text-xs">
+                    ${examQuestions.map(q => {
+                        let vis = q.inputType === 'maze_wall' ? renderWallMaze(q.uid, 'solution') : (q.inputType === 'maze_num' ? renderNumMaze(q.uid, 'solution') : (q.inputType === 'matchstick' ? renderMatchstick(q.uid, 'solution') : ''));
+                        return `<div class="border-b border-slate-300 pb-2 break-inside-avoid">
+                            <div class="font-black text-sm">第 ${q.qNum} 題（${q.marks} 分）｜標準答案：<span class="text-orange-700 font-mono">${formatDisplayAnswer(q)}</span></div>
+                            <div class="mt-0.5 text-slate-700">${q.explanation}</div>${vis}
+                        </div>`;
+                    }).join('')}
+                </div>`;
+        }
+
+        window.gradeFullExam = function() {
+            if (timerInt) { clearInterval(timerInt); timerInt = null; document.getElementById('btn-timer').innerHTML = '<i class="fa-solid fa-play mr-1"></i>繼續計時'; }
+            let score = 0, sA = 0, sB = 0, sC = 0;
+            examQuestions.forEach(q => {
+                const ok = evaluateQuestion(q);
+                if (ok) { score += q.marks; if (q.sec === 'A') sA += q.marks; else if (q.sec === 'B') sB += q.marks; else sC += q.marks; }
+                const box = document.getElementById(`ex-sol-${q.uid}`), card = document.getElementById(`ex-card-${q.uid}`);
+                box.classList.remove('hidden');
+                card.className = `question-card rounded-3xl p-4 sm:p-5 shadow-sm border-2 space-y-2.5 ${ok ? 'bg-emerald-50/30 border-emerald-400' : 'bg-rose-50/30 border-rose-300'}`;
+                let vis = q.inputType === 'maze_wall' ? renderWallMaze(q.uid, 'solution') : (q.inputType === 'maze_num' ? renderNumMaze(q.uid, 'solution') : (q.inputType === 'matchstick' ? renderMatchstick(q.uid, 'solution') : ''));
+                box.className = `no-print mt-2 rounded-2xl p-3.5 text-xs sm:text-sm space-y-1.5 ${ok ? 'bg-emerald-50 border border-emerald-300 text-emerald-950' : 'bg-amber-50 border border-amber-300 text-slate-900'}`;
+                box.innerHTML = `<div class="font-black">${ok ? `✅ 答對了！（+${q.marks} 分）` : `❌ 需訂正（0 分）｜標準答案：<span class="font-mono text-orange-700">${formatDisplayAnswer(q)}</span>`}</div><div>${q.explanation}</div>${vis}`;
+            });
+            const banner = document.getElementById('exam-score-banner');
+            banner.classList.remove('hidden');
+            document.getElementById('final-score-num').textContent = score;
+            document.getElementById('final-score-detail').textContent = `甲部：${sA}/32 分 ｜ 乙部：${sB}/40 分 ｜ 丙部：${sC}/28 分`;
+            const badge = document.getElementById('award-badge'), em = document.getElementById('award-emoji');
+            if (score >= 86) { badge.textContent = '預估金獎水平 (Gold Award)'; em.textContent = '👑'; }
+            else if (score >= 74) { badge.textContent = '預估銀獎水平 (Silver Award)'; em.textContent = '🥈'; }
+            else if (score >= 58) { badge.textContent = '預估銅獎水平 (Bronze Award)'; em.textContent = '🥉'; }
+            else { badge.textContent = '繼續特訓衝獎潛力股'; em.textContent = '💪'; }
+            banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            toast(`批改完成！總分：${score} / 100 分`, '🏆');
+        };
+
+        window.printTarget = function(target) { document.body.setAttribute('data-print-target', target); window.print(); };
+
+        function updateTimerText() {
+            document.getElementById('timer-display').textContent = `${String(Math.floor(timerSec/60)).padStart(2,'0')}:${String(timerSec%60).padStart(2,'0')}`;
+        }
+        function resetTimerOnly() {
+            if (timerInt) { clearInterval(timerInt); timerInt = null; }
+            timerSec = 3600; updateTimerText();
+            document.getElementById('btn-timer').innerHTML = '<i class="fa-solid fa-play mr-1"></i>開始計時';
+        }
+        window.toggleTimer = function() {
+            const b = document.getElementById('btn-timer');
+            if (timerInt) { clearInterval(timerInt); timerInt = null; b.innerHTML = '<i class="fa-solid fa-play mr-1"></i>繼續計時'; }
+            else {
+                b.innerHTML = '<i class="fa-solid fa-pause mr-1"></i>暫停計時';
+                timerInt = setInterval(() => {
+                    if (timerSec > 0) { timerSec--; updateTimerText(); }
+                    else { clearInterval(timerInt); timerInt = null; toast('60 分鐘考試時間到！請交卷批改！', '⏰'); }
+                }, 1000);
+            }
+        };
+
+        window.switchMainMode = function(mode) {
+            mainMode = mode;
+            const vT = document.getElementById('view-topic'), vE = document.getElementById('view-exam');
+            const bT = document.getElementById('tab-topic'), bE = document.getElementById('tab-exam');
+            if (mode === 'topic') {
+                vT.classList.remove('hidden'); vE.classList.add('hidden');
+                bT.className = 'btn-kid px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-400 text-slate-950 shadow';
+                bE.className = 'btn-kid px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white hover:bg-white/10';
+            } else {
+                vT.classList.add('hidden'); vE.classList.remove('hidden');
+                bE.className = 'btn-kid px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-400 text-slate-950 shadow';
+                bT.className = 'btn-kid px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white hover:bg-white/10';
+                if (!examQuestions.length) generateFullMockExam();
+            }
+        };
+
+        window.setDifficulty = function(diff) {
+            difficulty = diff;
+            ['warmup','standard','challenge'].forEach(k => {
+                document.getElementById(`diff-${k}`).className = k === diff
+                    ? 'btn-kid px-3 py-1 rounded-xl font-extrabold border border-orange-400 bg-orange-500 text-white shadow-sm'
+                    : 'btn-kid px-3 py-1 rounded-xl font-bold border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700';
+            });
+            const msg = {
+                warmup: '目前模式：🌱 熱身基礎（2021 水平，建立信心）',
+                standard: '目前模式：🔥 歷屆真題標準（100% 還原 2023–2025 真題陷阱與假出口倒推迷宮）',
+                challenge: '目前模式：👑 衝金進階挑戰（含 0 不能做百位陷阱、4 層積木及高難度推理）'
+            };
+            document.getElementById('diff-desc-badge').textContent = msg[diff];
+            if (mainMode === 'topic') loadTopicQuestion();
+            else generateFullMockExam();
+        };
+
+        window.onload = function() {
+            renderTopicButtons();
+            loadTopicQuestion();
+            updateEcoHintText();
+        };
+    </script>
+</body>
+</html>
